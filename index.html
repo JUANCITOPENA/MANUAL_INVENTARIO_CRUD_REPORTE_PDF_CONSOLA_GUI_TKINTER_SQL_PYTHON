@@ -1,0 +1,3560 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual Técnico: Sistema Completo de Control de Inventario (SQL Server + Python + Tkinter + PDF)</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Font Awesome 6.5 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+
+  <!-- Prism.js Theme & Line Numbers -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-body: #080b12;
+      --bg-surface: #0f1522;
+      --bg-surface-2: #161f33;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #00e5ff;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-indigo: #6366f1;
+      --code-bg: #0b0f19;
+    }
+
+    html[data-bs-theme="light"] {
+      --bg-body: #f4f7fb;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #eef2f8;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-cyan: #0284c7;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --code-bg: #1e293b;
+    }
+
+    * {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      padding-top: 76px;
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+
+    /* Fixed Top Navbar */
+    .navbar-custom {
+      background: rgba(8, 11, 18, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      z-index: 1030;
+    }
+
+    html[data-bs-theme="light"] .navbar-custom {
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+      color: #05080f;
+      font-weight: 800;
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .nav-link {
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: var(--text-muted) !important;
+      transition: color 0.2s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--accent-cyan) !important;
+    }
+
+    .dropdown-menu {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .dropdown-item {
+      color: var(--text-main);
+      font-size: 0.9rem;
+      padding: 0.55rem 1rem;
+      border-radius: 0.4rem;
+    }
+
+    .dropdown-item:hover {
+      background-color: var(--bg-surface-2);
+      color: var(--accent-cyan);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      background:
+        radial-gradient(circle at 12% 20%, rgba(0, 229, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.16), transparent 42%),
+        var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.25rem;
+      padding: 2.75rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pill-spec {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    /* Cards & Sections */
+    .manual-section {
+      scroll-margin-top: 92px;
+      margin-bottom: 3rem;
+    }
+
+    .card-pro {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card-pro:hover {
+      border-color: rgba(0, 229, 255, 0.4);
+    }
+
+    .section-kicker {
+      color: var(--accent-cyan);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Relational ER Diagram Cards */
+    .er-table {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.85rem;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .er-header {
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .er-field {
+      padding: 0.4rem 1rem;
+      font-size: 0.82rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .badge-pk {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 0.68rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.3rem;
+    }
+
+    .badge-fk {
+      background: rgba(0, 229, 255, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      font-size: 0.68rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.3rem;
+    }
+
+    /* Code Blocks Toolbar & Prism Container */
+    .code-wrapper {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .code-toolbar-header {
+      background: #131a2a;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .window-dots span {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .code-scroll {
+      max-height: 540px;
+      overflow: auto;
+    }
+
+    pre[class*="language-"] {
+      margin: 0 !important;
+      background: transparent !important;
+      font-size: 0.84rem !important;
+      line-height: 1.55 !important;
+    }
+
+    /* Step Timeline */
+    .step-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+      color: #05080f;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Toast Feedback */
+    .toast-floating {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 1080;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent-cyan);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1.2rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    /* Search Highlight */
+    .section-hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 768px) {
+      .hero-section {
+        padding: 1.75rem 1.25rem;
+      }
+      .code-scroll {
+        max-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       FIXED TOP NAVBAR RESPONSIVA
+  ====================================================================== -->
+  <nav class="navbar navbar-expand-xl navbar-custom fixed-top">
+    <div class="container-fluid px-3 px-lg-5">
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="#inicio">
+        <span class="brand-badge"><i class="fa-solid fa-boxes-stacked me-1"></i>INV-PRO</span>
+        <span class="fw-bold fs-6" style="color: var(--text-main);">Manual Técnico</span>
+      </a>
+
+      <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Alternar navegación">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+          <li class="nav-item">
+            <a class="nav-link" href="#sec-intro"><i class="fa-solid fa-compass me-1"></i>Introducción</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#sec-stack"><i class="fa-solid fa-layer-group me-1"></i>Arquitectura</a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fa-solid fa-wrench me-1"></i>Instalación
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#paso-1-1">Paso 1.1: SQL Server &amp; SSMS</a></li>
+              <li><a class="dropdown-item" href="#paso-1-2">Paso 1.2: ODBC Driver 17</a></li>
+              <li><a class="dropdown-item" href="#paso-1-3">Paso 1.3: Python 3.10+</a></li>
+              <li><a class="dropdown-item" href="#paso-1-4">Paso 1.4: Librerías pip</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><a class="dropdown-item" href="#videos-instalacion"><i class="fa-brands fa-youtube text-danger me-2"></i>Videotutoriales SQL &amp; SSMS</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fa-solid fa-code me-1"></i>Código Fuente
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#sec-sql"><i class="fa-solid fa-database text-info me-2"></i>SQL Server (ControlInventarioDB.sql)</a></li>
+              <li><a class="dropdown-item" href="#sec-consola"><i class="fa-solid fa-terminal text-success me-2"></i>Python Consola (app_consola.py)</a></li>
+              <li><a class="dropdown-item" href="#sec-tkinter"><i class="fa-solid fa-window-maximize text-warning me-2"></i>Tkinter GUI (app_tkinter.py)</a></li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#sec-reportes"><i class="fa-solid fa-file-pdf me-1"></i>Reportes PDF</a>
+          </li>
+        </ul>
+
+        <!-- Buscador rápido y cambio de tema -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="input-group input-group-sm" style="width: 220px;">
+            <span class="input-group-text bg-transparent border-secondary text-secondary">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="search" id="quickSearchInput" class="form-control bg-transparent border-secondary" placeholder="Filtrar sección..." aria-label="Filtrar sección" />
+          </div>
+          <button id="themeToggleBtn" class="btn btn-sm btn-outline-info rounded-pill px-3" type="button" title="Cambiar modo oscuro/claro">
+            <i class="fa-solid fa-sun me-1" id="themeIcon"></i><span id="themeText">Modo Claro</span>
+          </button>
+          <button onclick="descargarPaqueteCompletoTxt()" class="btn btn-sm btn-info fw-bold rounded-pill px-3" type="button">
+            <i class="fa-solid fa-download me-1"></i>Todo en TXT
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =====================================================================
+       CONTENEDOR PRINCIPAL
+  ====================================================================== -->
+  <main class="container py-4" id="inicio">
+
+    <!-- HERO HEADER -->
+    <section class="hero-section mb-5">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.35); color: var(--accent-cyan); font-size: 0.82rem; font-weight: 700;">
+            <span>📘 MANUAL TÉCNICO INTEGRAL</span>
+            <span>•</span>
+            <span>FULL-STACK DESKTOP &amp; DATA</span>
+          </div>
+          <h1 class="display-6 fw-extrabold mb-3">
+            Sistema Completo de Control de Inventario: <span style="color: var(--accent-cyan);">SQL Server</span> + <span style="color: var(--accent-emerald);">Python Consola</span> + <span style="color: var(--accent-amber);">Tkinter GUI</span> + <span style="color: var(--accent-rose);">Reportes PDF</span>
+          </h1>
+          <p class="lead mb-4" style="color: var(--text-muted); font-size: 1.05rem;">
+            Guía paso a paso lista para producción: base de datos relacional transaccional, procedimientos almacenados con bloqueo de concurrencia, manejo inteligente de <strong>ENTRADA</strong> y <strong>SALIDA</strong>, validación sin pérdida de datos y exportación ejecutiva en PDF versionada por marca de tiempo.
+          </p>
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <span class="pill-spec"><i class="fa-solid fa-server text-info"></i> IP: TU IP:1433</span>
+            <span class="pill-spec"><i class="fa-solid fa-database text-warning"></i> BD: ControlInventarioDB</span>
+            <span class="pill-spec"><i class="fa-solid fa-user-shield text-success"></i> User: JUANCITO / 123456</span>
+            <span class="pill-spec"><i class="fa-brands fa-python text-primary"></i> Python 3.10+ &amp; pyodbc</span>
+            <span class="pill-spec"><i class="fa-solid fa-file-pdf text-danger"></i> ReportLab PDF</span>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="#sec-sql" class="btn btn-info fw-bold px-4 py-2 rounded-3">
+              <i class="fa-solid fa-database me-2"></i>Ir al Script SQL
+            </a>
+            <a href="#sec-tkinter" class="btn btn-outline-light px-4 py-2 rounded-3">
+              <i class="fa-solid fa-desktop me-2"></i>Ver App Gráfica Tkinter
+            </a>
+            <button type="button" onclick="descargarPaqueteCompletoTxt()" class="btn btn-success fw-bold px-4 py-2 rounded-3">
+              <i class="fa-solid fa-file-arrow-down me-2"></i>Descargar Guía Completa (.TXT)
+            </button>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card-pro p-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="icon-box text-info">
+                <i class="fa-solid fa-user-tie"></i>
+              </div>
+              <div>
+                <div class="small text-uppercase fw-bold" style="color: var(--accent-cyan);">Autoría &amp; Diseño</div>
+                <h5 class="mb-0 fw-bold">Ing. Juancito Peña Vizcaíno</h5>
+                <small style="color: var(--text-muted);">@JuancitoDevV</small>
+              </div>
+            </div>
+            <hr style="border-color: var(--border-subtle);" />
+            <ul class="list-unstyled mb-0 small d-grid gap-2">
+              <li><i class="fa-solid fa-circle-check text-success me-2"></i>4 Tablas normalizadas + 3 Vistas de reporte</li>
+              <li><i class="fa-solid fa-circle-check text-success me-2"></i>8 Categorías, 20 Productos, 5 Entradas y 10 Salidas</li>
+              <li><i class="fa-solid fa-circle-check text-success me-2"></i>Transacciones atómicas con <code>UPDLOCK, ROWLOCK</code></li>
+              <li><i class="fa-solid fa-circle-check text-success me-2"></i>UI/UX separada por pestañas <strong>ENTRADA / SALIDA</strong></li>
+              <li><i class="fa-solid fa-circle-check text-success me-2"></i>PDFs únicos con sello <code>_YYYYMMDD_HHMMSS</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 1: INTRODUCCIÓN, PLANTEAMIENTO Y SOLUCIÓN ARQUITECTÓNICA
+    ==================================================================== -->
+    <section id="sec-intro" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">01 • Fundamentos del Sistema</span>
+        <h2 class="section-title h3 mt-1">Introducción, Planteamiento del Problema y Solución Arquitectónica</h2>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card-pro p-4 h-100">
+            <div class="icon-box text-info mb-3"><i class="fa-solid fa-book-open"></i></div>
+            <h5 class="fw-bold">📖 Introducción</h5>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Todo sistema de almacén o punto de venta requiere trazabilidad exacta entre el catálogo de artículos y cada movimiento físico que altera las existencias. Este manual implementa una solución cliente-servidor robusta sobre <strong>Microsoft SQL Server</strong> conectada a dos clientes Python: una herramienta rápida de <strong>consola</strong> y una aplicación de escritorio en <strong>Tkinter</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card-pro p-4 h-100">
+            <div class="icon-box text-danger mb-3"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h5 class="fw-bold">⚠️ Planteamiento del Problema</h5>
+            <ul class="small mb-0 ps-3 d-grid gap-2" style="color: var(--text-muted);">
+              <li><strong>Desfase de stock:</strong> Registrar entradas o salidas sin transacciones provoca saldos negativos o inconsistentes.</li>
+              <li><strong>Pérdida de captura por SKU duplicado:</strong> Al equivocarse de código único, muchos formularios borran todo lo escrito.</li>
+              <li><strong>Confusión operativa:</strong> Mezclar campos de alta de producto con salidas de almacén genera errores humanos.</li>
+              <li><strong>Sobrescritura de reportes:</strong> Guardar PDFs con nombre fijo reemplaza auditorías anteriores.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card-pro p-4 h-100">
+            <div class="icon-box text-success mb-3"><i class="fa-solid fa-shield-halved"></i></div>
+            <h5 class="fw-bold">🛡️ Solución Arquitectónica</h5>
+            <ul class="small mb-0 ps-3 d-grid gap-2" style="color: var(--text-muted);">
+              <li><strong>Atomicidad SQL:</strong> Procedimiento <code>sp_RegistrarMovimiento</code> con <code>BEGIN TRANSACTION</code>, <code>UPDLOCK</code> y <code>ROWLOCK</code>.</li>
+              <li><strong>Recuperación inteligente de SKU:</strong> Si un SKU ya existe, se conserva todo el formulario y se enfoca solo el SKU.</li>
+              <li><strong>UI/UX por intención:</strong> Pestañas separadas para <strong>ENTRADA</strong> (captura completa) y <strong>SALIDA</strong> (producto + cantidad con vista previa).</li>
+              <li><strong>Versionado PDF:</strong> Nombres automáticos con <code>_YYYYMMDD_HHMMSS</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 2: ARQUITECTURA Y STACK TECNOLÓGICO
+    ==================================================================== -->
+    <section id="sec-stack" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">02 • Ecosistema Técnico</span>
+        <h2 class="section-title h3 mt-1">Arquitectura y Stack Tecnológico</h2>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-3">
+          <div class="card-pro p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="fs-4">🗄️</span>
+              <h6 class="fw-bold mb-0">SQL Server &amp; T-SQL</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Motor relacional encargado de la integridad referencial (<code>PK/FK</code>), restricciones <code>CHECK</code>, índices, vistas de reporte y procedimientos almacenados transaccionales.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="card-pro p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="fs-4">🔌</span>
+              <h6 class="fw-bold mb-0">Python 3.10+ &amp; pyodbc</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Capa de lógica de negocio en Python que utiliza consultas parametrizadas (<code>?</code>) vía ODBC Driver 17 para prevenir inyección SQL y gestionar commits/rollbacks.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="card-pro p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="fs-4">🖥️</span>
+              <h6 class="fw-bold mb-0">Tkinter &amp; ttk Moderno</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Interfaz gráfica nativa de escritorio con tema oscuro personalizado, pestañas <code>Notebook</code>, tabla <code>Treeview</code> con búsqueda en tiempo real y cálculo en vivo de stock.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="card-pro p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="fs-4">📄</span>
+              <h6 class="fw-bold mb-0">ReportLab PDF Engine</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Generador programático de documentos PDF horizontales con tablas estilizadas, totales financieros, saltos de página y marca de tiempo única en cada exportación.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 3: REQUISITOS E INSTALACIÓN PASO A PASO
+    ==================================================================== -->
+    <section id="sec-instalacion" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">03 • Puesta en Marcha</span>
+        <h2 class="section-title h3 mt-1">Requisitos e Instalación Paso a Paso</h2>
+      </div>
+
+      <div class="row g-4">
+        <!-- Paso 1.1 -->
+        <div class="col-md-6" id="paso-1-1">
+          <div class="card-pro p-4 h-100">
+            <div class="d-flex align-items-start gap-3">
+              <span class="step-badge">1.1</span>
+              <div>
+                <h5 class="fw-bold">SQL Server y SSMS (Modo Mixto + TCP/IP 1433)</h5>
+                <p class="small" style="color: var(--text-muted);">
+                  Instala Microsoft SQL Server y SQL Server Management Studio. Habilita <strong>TCP/IP</strong> en el puerto <strong>1433</strong> dentro de <em>SQL Server Configuration Manager</em> y activa la autenticación mixta (SQL Server y Windows).
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="https://www.microsoft.com/es-es/sql-server/sql-server-downloads" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Descargar SQL Server
+                  </a>
+                  <a href="https://learn.microsoft.com/es-es/ssms/install/install" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Descargar SSMS
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 1.2 -->
+        <div class="col-md-6" id="paso-1-2">
+          <div class="card-pro p-4 h-100">
+            <div class="d-flex align-items-start gap-3">
+              <span class="step-badge">1.2</span>
+              <div>
+                <h5 class="fw-bold">Driver ODBC 17 for SQL Server</h5>
+                <p class="small" style="color: var(--text-muted);">
+                  Indispensable para que la librería <code>pyodbc</code> de Python pueda comunicarse con la instancia remota <code>TU IP,1433</code> usando cifrado TLS confiable.
+                </p>
+                <a href="https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                  <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Descargar Microsoft ODBC Driver 17
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 1.3 -->
+        <div class="col-md-6" id="paso-1-3">
+          <div class="card-pro p-4 h-100">
+            <div class="d-flex align-items-start gap-3">
+              <span class="step-badge">1.3</span>
+              <div>
+                <h5 class="fw-bold">Instalar Python 3.10 o Superior</h5>
+                <p class="small" style="color: var(--text-muted);">
+                  Descarga el instalador oficial para Windows. Durante la instalación asegúrate de marcar la casilla <strong>"Add python.exe to PATH"</strong>. Tkinter viene incluido por defecto.
+                </p>
+                <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                  <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Descargar Python Oficial
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 1.4 -->
+        <div class="col-md-6" id="paso-1-4">
+          <div class="card-pro p-4 h-100">
+            <div class="d-flex align-items-start gap-3">
+              <span class="step-badge">1.4</span>
+              <div class="w-100">
+                <h5 class="fw-bold">Instalar Librerías Python (pip)</h5>
+                <p class="small mb-2" style="color: var(--text-muted);">
+                  Abre PowerShell o CMD y ejecuta los siguientes comandos:
+                </p>
+                <div class="p-2 rounded-3 font-mono small mb-2" style="background: var(--code-bg); border: 1px solid var(--border-subtle); color: #38bdf8;">
+                  pip install pyodbc reportlab
+                </div>
+                <div class="p-2 rounded-3 font-mono small" style="background: var(--code-bg); border: 1px solid var(--border-subtle); color: #34d399;">
+                  python -c "import pyodbc, reportlab, tkinter; print('OK')"
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- Sección de Videotutoriales de Instalación (Card Group de 3 Tarjetas) -->
+      <div id="videos-instalacion" class="mt-5 pt-2" style="scroll-margin-top: 92px;">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div>
+            <span class="badge rounded-pill text-bg-danger mb-2">
+              <i class="fa-brands fa-youtube me-1"></i>Guías Visuales Paso a Paso
+            </span>
+            <h4 class="fw-bold mb-1">Videotutoriales Recomendados de Instalación (SQL Server y SSMS 2025 / 2026)</h4>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Los tres videos cubren la instalación funcional utilizando distintos métodos (<em>Custom</em> vs. <em>Basic</em>), versiones recientes de SQL Server y SSMS, y soluciones prácticas a errores habituales como el certificado SSL opcional, autenticación mixta (<code>sa</code>) y verificación de servicios.
+            </p>
+          </div>
+        </div>
+
+        <div class="card-group rounded-4 overflow-hidden shadow-sm" style="border: 1px solid var(--border-subtle);">
+          <!-- Tarjeta 1 -->
+          <div class="card border-0" style="background-color: var(--bg-surface); border-right: 1px solid var(--border-subtle) !important;">
+            <div class="ratio ratio-16x9 bg-dark">
+              <iframe
+                src="https://www.youtube.com/embed/a0ln_5dtCow?start=264"
+                title="Cómo instalar SQL Server 2025 (Guía Actualizada 2026)"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <div class="card-body d-flex flex-column p-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-info text-dark fw-bold">Método 1 • Custom</span>
+                <small class="font-mono" style="color: var(--text-muted);">SQL 2025 / 2026</small>
+              </div>
+              <h6 class="card-title fw-bold mb-2">Cómo instalar SQL Server 2025 (Guía Actualizada 2026)</h6>
+              <p class="small fw-semibold mb-2" style="color: var(--accent-cyan);">
+                <i class="fa-solid fa-clapperboard me-1"></i>Canal: Códigos de Programación - MR
+              </p>
+              <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+                Instalación personalizada (<strong>Custom</strong>) de Standard Developer, configuración de autenticación en modo mixto con usuario <code>sa</code> y solución directa al error de certificado SSL en SSMS.
+              </p>
+              <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                <a href="https://www.youtube.com/watch?v=a0ln_5dtCow&t=264s" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                  <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube (04:24)
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta 2 -->
+          <div class="card border-0" style="background-color: var(--bg-surface); border-right: 1px solid var(--border-subtle) !important;">
+            <div class="ratio ratio-16x9 bg-dark">
+              <iframe
+                src="https://www.youtube.com/embed/QzJ0cSb2-EU"
+                title="Cómo Instalar SQL Server 2026 y SQL Server Management Studio 22"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <div class="card-body d-flex flex-column p-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-warning text-dark fw-bold">Método 2 • Developer + SSMS 22</span>
+                <small class="font-mono" style="color: var(--text-muted);">Versión 2026</small>
+              </div>
+              <h6 class="card-title fw-bold mb-2">Cómo Instalar SQL Server 2026 y SQL Server Management Studio 22</h6>
+              <p class="small fw-semibold mb-2" style="color: var(--accent-amber);">
+                <i class="fa-solid fa-clapperboard me-1"></i>Canal: Bar Tech Nic
+              </p>
+              <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+                Instalación de <strong>SQL Server Developer</strong> y <strong>SSMS 22</strong> paso a paso, incluyendo opciones recomendadas, conexión inicial y aceptación del certificado del servidor.
+              </p>
+              <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                <a href="https://youtu.be/QzJ0cSb2-EU?si=hgmuNfqQ5o-TD9aY" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                  <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta 3 -->
+          <div class="card border-0" style="background-color: var(--bg-surface);">
+            <div class="ratio ratio-16x9 bg-dark">
+              <iframe
+                src="https://www.youtube.com/embed/w0GYjJXCIS4"
+                title="Cómo descargar e instalar SQL Server y SSMS | Paso a Paso | Versión 2026"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <div class="card-body d-flex flex-column p-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-success text-dark fw-bold">Método 3 • Basic + SSMS 22</span>
+                <small class="font-mono" style="color: var(--text-muted);">Versión 2026</small>
+              </div>
+              <h6 class="card-title fw-bold mb-2">Cómo descargar e instalar SQL Server y SSMS | Paso a Paso | Versión 2026</h6>
+              <p class="small fw-semibold mb-2" style="color: var(--accent-emerald);">
+                <i class="fa-solid fa-clapperboard me-1"></i>Canal: POOgramación
+              </p>
+              <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+                Método rápido mediante instalación Básica (<strong>Basic</strong>) de SQL Server Developer + SSMS 22, configuración de conexión con cifrado <em>Optional</em> y verificación con consulta SQL.
+              </p>
+              <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                <a href="https://www.youtube.com/watch?v=w0GYjJXCIS4" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                  <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+<!-- SECCIÓN: USUARIO ADMINISTRADOR, CONEXIONES REMOTAS Y PUERTO 1433 -->
+    <section id="config-red-permisos" class="mb-5" style="scroll-margin-top: 92px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+          <span class="badge rounded-pill text-bg-warning mb-2">
+            <i class="fa-solid fa-shield-halved me-1"></i>Seguridad, Red y Puerto TCP 1433
+          </span>
+          <h3 class="fw-bold mb-1">Crear Usuario Administrador, Conexiones Remotas y Habilitar Puerto 1433</h3>
+          <p class="small mb-0" style="color: var(--text-muted);">
+            Antes de conectar Python desde otro equipo de la red local (como <code>TU IP,1433</code> con el usuario <code>JUANCITO</code>), completa estos cuatro pasos en el servidor SQL Server y apóyate en los videotutoriales de abajo.
+          </p>
+        </div>
+      </div>
+
+      <!-- Pasos Técnicos Detallados -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="p-3 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-info text-dark fw-bold">Paso 1</span>
+              <h6 class="fw-bold mb-0">Usuario Administrador</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              En SSMS ve a <strong>Security → Logins → New Login</strong>. Crea el usuario (ej. <code>JUANCITO</code>) con autenticación SQL Server, desmarca expiración de contraseña y en <strong>Server Roles</strong> marca <code>sysadmin</code> (o permisos de lectura/escritura sobre <code>ControlInventarioDB</code>).
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="p-3 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-warning text-dark fw-bold">Paso 2</span>
+              <h6 class="fw-bold mb-0">Conexiones Remotas</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              En SSMS haz clic derecho sobre el servidor → <strong>Properties → Connections</strong> y verifica que esté marcada la casilla <strong>Allow remote connections to this server</strong>. En <em>Security</em> confirma el modo mixto (SQL Server y Windows).
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="p-3 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-primary fw-bold">Paso 3</span>
+              <h6 class="fw-bold mb-0">Protocolo TCP/IP 1433</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Abre <strong>SQL Server Configuration Manager → SQL Server Network Configuration → Protocols</strong>, habilita <strong>TCP/IP</strong>, entra a <em>IP Addresses → IPAll</em>, coloca <code>1433</code> en <strong>TCP Port</strong> y reinicia el servicio <em>SQL Server</em> (y <em>SQL Server Browser</em> en automático).
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="p-3 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success text-dark fw-bold">Paso 4</span>
+              <h6 class="fw-bold mb-0">Regla Firewall Windows</h6>
+            </div>
+            <p class="small mb-0" style="color: var(--text-muted);">
+              Abre <strong>Firewall de Windows con seguridad avanzada → Reglas de entrada → Nueva regla</strong>, selecciona <strong>Puerto → TCP → 1433</strong> (y UDP <code>1434</code> si usas instancias con nombre), permite la conexión y aplica la regla en el perfil Privado/Dominio.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Group de 4 Videotutoriales -->
+      <div class="card-group rounded-4 overflow-hidden shadow-sm" style="border: 1px solid var(--border-subtle);">
+        <!-- Tarjeta 1 -->
+        <div class="card border-0" style="background-color: var(--bg-surface); border-right: 1px solid var(--border-subtle) !important;">
+          <div class="ratio ratio-16x9 bg-dark">
+            <iframe
+              src="https://www.youtube.com/embed/512yrgQPi04"
+              title="Crear usuario en SQL Server con todos los permisos y eliminarlo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-info text-dark fw-bold">Paso 1 • Permisos</span>
+              <small class="font-mono" style="color: var(--text-muted);">03:39</small>
+            </div>
+            <h6 class="card-title fw-bold mb-2">Crear usuario en SQL Server con todos los permisos y eliminarlo</h6>
+            <p class="small fw-semibold mb-2" style="color: var(--accent-cyan);">
+              <i class="fa-solid fa-clapperboard me-1"></i>Canal: Jvalverde Dev
+            </p>
+            <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+              Cómo crear un Login en SSMS, asignarle rol de administrador (<code>sysadmin</code>) y permisos de lectura/escritura sobre la base de datos, y reiniciar el servicio para aplicar cambios.
+            </p>
+            <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+              <a href="https://www.youtube.com/watch?v=512yrgQPi04" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 2 -->
+        <div class="card border-0" style="background-color: var(--bg-surface); border-right: 1px solid var(--border-subtle) !important;">
+          <div class="ratio ratio-16x9 bg-dark">
+            <iframe
+              src="https://www.youtube.com/embed/jcC0HrwjwoA"
+              title="Abrir/Habilitar puerto 1433 Fácil | SQL Server | Firewall"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-warning text-dark fw-bold">Paso 2 • Puerto 1433</span>
+              <small class="font-mono" style="color: var(--text-muted);">03:39</small>
+            </div>
+            <h6 class="card-title fw-bold mb-2">Abrir / Habilitar puerto 1433 Fácil en SQL Server y Firewall</h6>
+            <p class="small fw-semibold mb-2" style="color: var(--accent-amber);">
+              <i class="fa-solid fa-clapperboard me-1"></i>Canal: SPG Oficial
+            </p>
+            <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+              Configuración de reglas de entrada en el Firewall de Windows para el puerto TCP <code>1433</code>, ajuste de direcciones IP en protocolos TCP/IP de SQL Server y reinicio de instancia.
+            </p>
+            <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+              <a href="https://www.youtube.com/watch?v=jcC0HrwjwoA" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 3 -->
+        <div class="card border-0" style="background-color: var(--bg-surface); border-right: 1px solid var(--border-subtle) !important;">
+          <div class="ratio ratio-16x9 bg-dark">
+            <iframe
+              src="https://www.youtube.com/embed/wVNPjDeZOhA"
+              title="Habilitar conexiones remotas en SQL Server"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary fw-bold">Paso 3 • Red Remota</span>
+              <small class="font-mono" style="color: var(--text-muted);">04:59</small>
+            </div>
+            <h6 class="card-title fw-bold mb-2">Habilitar conexiones remotas en SQL Server (TCP 1433 + UDP 1434)</h6>
+            <p class="small fw-semibold mb-2" style="color: var(--accent-cyan);">
+              <i class="fa-solid fa-clapperboard me-1"></i>Canal: Manuel Toscano DEV
+            </p>
+            <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+              Guía completa para aceptar conexiones desde otros PC de la red: activación de TCP/IP en <code>IPAll</code>, inicio automático de <em>SQL Server Browser</em> y reglas TCP <code>1433</code> / UDP <code>1434</code>.
+            </p>
+            <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+              <a href="https://www.youtube.com/watch?v=wVNPjDeZOhA" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 4 -->
+        <div class="card border-0" style="background-color: var(--bg-surface);">
+          <div class="ratio ratio-16x9 bg-dark">
+            <iframe
+              src="https://www.youtube.com/embed/T3tLcuVNtUQ"
+              title="Abrir/Habilitar puerto 1433 Fácil con Script .BAT"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-success text-dark fw-bold">Paso 4 • Script .BAT</span>
+              <small class="font-mono" style="color: var(--text-muted);">01:02</small>
+            </div>
+            <h6 class="card-title fw-bold mb-2">Abrir / Habilitar puerto 1433 rápido mediante script <code>netsh</code> (.BAT)</h6>
+            <p class="small fw-semibold mb-2" style="color: var(--accent-emerald);">
+              <i class="fa-solid fa-clapperboard me-1"></i>Canal: SPG Oficial
+            </p>
+            <p class="card-text small flex-grow-1" style="color: var(--text-muted);">
+              Método exprés ejecutando como administrador un archivo por lotes (<code>.bat</code>) con comandos <code>netsh advfirewall firewall add rule</code> para abrir TCP <code>1433</code> y UDP <code>1434</code> en segundos.
+            </p>
+            <div class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+              <a href="https://www.youtube.com/watch?v=T3tLcuVNtUQ" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger w-100 fw-semibold">
+                <i class="fa-brands fa-youtube me-1"></i>Ver en YouTube
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- ===================================================================
+         SECCIÓN 4: BASE DE DATOS SQL SERVER (DIAGRAMA + SCRIPT COMPLETO)
+    ==================================================================== -->
+    <section id="sec-sql" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">04 • Capa de Datos Relacional</span>
+        <h2 class="section-title h3 mt-1">Base de Datos SQL Server: Modelo Relacional y Script Maestro</h2>
+        <p style="color: var(--text-muted);">
+          Estructura normalizada de <strong>4 tablas relacionadas</strong>, carga inicial de <strong>8 categorías</strong>, <strong>20 productos</strong>, <strong>5 entradas</strong> y <strong>10 salidas</strong>, procedimiento almacenado transaccional, ejemplos CRUD, <strong>3 vistas de reporte</strong> y configuración del usuario <code>JUANCITO</code>.
+        </p>
+      </div>
+
+      <!-- Diagrama Relacional Visual en HTML/CSS -->
+      <div class="card-pro p-4 mb-4">
+        <h6 class="fw-bold text-uppercase mb-3" style="color: var(--accent-cyan); letter-spacing: 0.05em;">
+          <i class="fa-solid fa-diagram-project me-2"></i>Diagrama Entidad-Relación (ControlInventarioDB)
+        </h6>
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-3">
+            <div class="er-table">
+              <div class="er-header bg-primary bg-opacity-25 text-info">
+                <span>dbo.Categorias</span>
+                <span class="badge bg-info text-dark">8 filas</span>
+              </div>
+              <div class="er-field"><span>CategoriaId (INT)</span><span class="badge-pk">PK</span></div>
+              <div class="er-field"><span>Nombre (VARCHAR 80)</span><span>UQ</span></div>
+              <div class="er-field"><span>Descripcion (VARCHAR)</span><span>NULL</span></div>
+              <div class="er-field"><span>Activa (BIT)</span><span>DEFAULT 1</span></div>
+              <div class="er-field"><span>FechaCreacion</span><span>DATETIME2</span></div>
+            </div>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <div class="er-table">
+              <div class="er-header bg-success bg-opacity-25 text-success">
+                <span>dbo.Almacenes</span>
+                <span class="badge bg-success text-dark">2 filas</span>
+              </div>
+              <div class="er-field"><span>AlmacenId (INT)</span><span class="badge-pk">PK</span></div>
+              <div class="er-field"><span>Codigo (VARCHAR 20)</span><span>UQ</span></div>
+              <div class="er-field"><span>Nombre (VARCHAR 100)</span><span>NOT NULL</span></div>
+              <div class="er-field"><span>Ubicacion (VARCHAR)</span><span>NULL</span></div>
+              <div class="er-field"><span>Activo (BIT)</span><span>DEFAULT 1</span></div>
+            </div>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <div class="er-table">
+              <div class="er-header bg-warning bg-opacity-25 text-warning">
+                <span>dbo.Productos</span>
+                <span class="badge bg-warning text-dark">20 filas</span>
+              </div>
+              <div class="er-field"><span>ProductoId (INT)</span><span class="badge-pk">PK</span></div>
+              <div class="er-field"><span>SKU (VARCHAR 30)</span><span>UQ</span></div>
+              <div class="er-field"><span>CategoriaId (INT)</span><span class="badge-fk">FK</span></div>
+              <div class="er-field"><span>AlmacenId (INT)</span><span class="badge-fk">FK</span></div>
+              <div class="er-field"><span>PrecioUnitario / Stock</span><span>CHECK &gt;=0</span></div>
+            </div>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <div class="er-table">
+              <div class="er-header bg-danger bg-opacity-25 text-danger">
+                <span>dbo.MovimientosInventario</span>
+                <span class="badge bg-danger text-white">5E + 10S</span>
+              </div>
+              <div class="er-field"><span>MovimientoId (INT)</span><span class="badge-pk">PK</span></div>
+              <div class="er-field"><span>ProductoId (INT)</span><span class="badge-fk">FK</span></div>
+              <div class="er-field"><span>AlmacenId (INT)</span><span class="badge-fk">FK</span></div>
+              <div class="er-field"><span>TipoMovimiento</span><span>ENTRADA/SALIDA</span></div>
+              <div class="er-field"><span>Cantidad / CostoUnit</span><span>CHECK &gt;0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque de Código SQL Completo -->
+      <div class="code-wrapper">
+        <div class="code-toolbar-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="window-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+            </div>
+            <span class="font-mono fw-semibold text-info small">ControlInventarioDB.sql</span>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-light" onclick="copiarCodigo('code-sql', this)">
+              <i class="fa-regular fa-copy me-1"></i>Copiar Código
+            </button>
+            <button type="button" class="btn btn-sm btn-info fw-bold" onclick="descargarArchivo('code-sql', 'ControlInventarioDB.sql', 'application/sql')">
+              <i class="fa-solid fa-download me-1"></i>Descargar ControlInventarioDB.sql
+            </button>
+          </div>
+        </div>
+        <div class="code-scroll">
+<pre class="line-numbers"><code id="code-sql" class="language-sql">/* ============================================================================
+   SCRIPT SQL SERVER : ControlInventarioDB
+   AUTOR             : Ing. Juancito Peña Vizcaíno (@JuancitoDevV)
+   SERVIDOR          : TU IP,1433 | USUARIO: JUANCITO | CLAVE: 123456
+   DESCRIPCIÓN       : 1 Base de datos, 4 tablas relacionadas, 8 categorías,
+                       20 productos, 5 entradas, 10 salidas, CRUD, vistas de
+                       reporte y configuración de acceso para JUANCITO.
+   ============================================================================ */
+
+USE master;
+GO
+
+IF DB_ID('ControlInventarioDB') IS NOT NULL
+BEGIN
+    ALTER DATABASE ControlInventarioDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE ControlInventarioDB;
+END;
+GO
+
+CREATE DATABASE ControlInventarioDB;
+GO
+
+USE ControlInventarioDB;
+GO
+
+-- ----------------------------------------------------------------------------
+-- TABLA 1: Categorias
+-- ----------------------------------------------------------------------------
+CREATE TABLE dbo.Categorias (
+    CategoriaId     INT IDENTITY(1,1) NOT NULL,
+    Nombre          VARCHAR(80)       NOT NULL,
+    Descripcion     VARCHAR(250)      NULL,
+    Activa          BIT               NOT NULL CONSTRAINT DF_Categorias_Activa DEFAULT (1),
+    FechaCreacion   DATETIME2(0)      NOT NULL CONSTRAINT DF_Categorias_Fecha DEFAULT (SYSDATETIME()),
+    CONSTRAINT PK_Categorias PRIMARY KEY CLUSTERED (CategoriaId),
+    CONSTRAINT UQ_Categorias_Nombre UNIQUE (Nombre)
+);
+GO
+
+-- ----------------------------------------------------------------------------
+-- TABLA 2: Almacenes
+-- ----------------------------------------------------------------------------
+CREATE TABLE dbo.Almacenes (
+    AlmacenId       INT IDENTITY(1,1) NOT NULL,
+    Codigo          VARCHAR(20)       NOT NULL,
+    Nombre          VARCHAR(100)      NOT NULL,
+    Ubicacion       VARCHAR(150)      NULL,
+    Activo          BIT               NOT NULL CONSTRAINT DF_Almacenes_Activo DEFAULT (1),
+    CONSTRAINT PK_Almacenes PRIMARY KEY CLUSTERED (AlmacenId),
+    CONSTRAINT UQ_Almacenes_Codigo UNIQUE (Codigo)
+);
+GO
+
+-- ----------------------------------------------------------------------------
+-- TABLA 3: Productos (FK a Categorias y Almacenes)
+-- ----------------------------------------------------------------------------
+CREATE TABLE dbo.Productos (
+    ProductoId      INT IDENTITY(1,1) NOT NULL,
+    SKU             VARCHAR(30)       NOT NULL,
+    Nombre          VARCHAR(120)      NOT NULL,
+    CategoriaId     INT               NOT NULL,
+    AlmacenId       INT               NOT NULL,
+    PrecioUnitario  DECIMAL(12,2)     NOT NULL,
+    StockActual     INT               NOT NULL CONSTRAINT DF_Productos_Stock DEFAULT (0),
+    StockMinimo     INT               NOT NULL CONSTRAINT DF_Productos_StockMin DEFAULT (5),
+    Activo          BIT               NOT NULL CONSTRAINT DF_Productos_Activo DEFAULT (1),
+    FechaRegistro   DATETIME2(0)      NOT NULL CONSTRAINT DF_Productos_Fecha DEFAULT (SYSDATETIME()),
+    CONSTRAINT PK_Productos PRIMARY KEY CLUSTERED (ProductoId),
+    CONSTRAINT UQ_Productos_SKU UNIQUE (SKU),
+    CONSTRAINT FK_Productos_Categorias FOREIGN KEY (CategoriaId)
+        REFERENCES dbo.Categorias (CategoriaId),
+    CONSTRAINT FK_Productos_Almacenes FOREIGN KEY (AlmacenId)
+        REFERENCES dbo.Almacenes (AlmacenId),
+    CONSTRAINT CK_Productos_Precio CHECK (PrecioUnitario >= 0),
+    CONSTRAINT CK_Productos_StockActual CHECK (StockActual >= 0),
+    CONSTRAINT CK_Productos_StockMinimo CHECK (StockMinimo >= 0)
+);
+GO
+
+-- ----------------------------------------------------------------------------
+-- TABLA 4: MovimientosInventario (FK a Productos y Almacenes)
+-- ----------------------------------------------------------------------------
+CREATE TABLE dbo.MovimientosInventario (
+    MovimientoId    INT IDENTITY(1,1) NOT NULL,
+    ProductoId      INT               NOT NULL,
+    AlmacenId       INT               NOT NULL,
+    TipoMovimiento  VARCHAR(10)       NOT NULL, -- 'ENTRADA' o 'SALIDA'
+    Cantidad        INT               NOT NULL,
+    CostoUnitario   DECIMAL(12,2)     NOT NULL,
+    Referencia      VARCHAR(80)       NULL,
+    Observacion     VARCHAR(250)      NULL,
+    FechaMovimiento DATETIME2(0)      NOT NULL CONSTRAINT DF_Movimientos_Fecha DEFAULT (SYSDATETIME()),
+    CONSTRAINT PK_MovimientosInventario PRIMARY KEY CLUSTERED (MovimientoId),
+    CONSTRAINT FK_Movimientos_Productos FOREIGN KEY (ProductoId)
+        REFERENCES dbo.Productos (ProductoId),
+    CONSTRAINT FK_Movimientos_Almacenes FOREIGN KEY (AlmacenId)
+        REFERENCES dbo.Almacenes (AlmacenId),
+    CONSTRAINT CK_Movimientos_Tipo CHECK (TipoMovimiento IN ('ENTRADA', 'SALIDA')),
+    CONSTRAINT CK_Movimientos_Cantidad CHECK (Cantidad > 0),
+    CONSTRAINT CK_Movimientos_Costo CHECK (CostoUnitario >= 0)
+);
+GO
+
+-- Índices para búsquedas y reportes más rápidos
+CREATE INDEX IX_Productos_CategoriaId ON dbo.Productos (CategoriaId);
+CREATE INDEX IX_Productos_AlmacenId ON dbo.Productos (AlmacenId);
+CREATE INDEX IX_Movimientos_ProductoId ON dbo.MovimientosInventario (ProductoId);
+CREATE INDEX IX_Movimientos_Fecha ON dbo.MovimientosInventario (FechaMovimiento);
+GO
+
+-- ----------------------------------------------------------------------------
+-- INSERCIÓN DE ALMACENES, 8 CATEGORÍAS Y 20 PRODUCTOS
+-- ----------------------------------------------------------------------------
+INSERT INTO dbo.Almacenes (Codigo, Nombre, Ubicacion)
+VALUES
+    ('ALM-01', 'Almacén Principal',  'Nave Principal - Sector A'),
+    ('ALM-02', 'Almacén Secundario', 'Nave Secundaria - Sector B');
+GO
+
+-- 8 Categorías
+INSERT INTO dbo.Categorias (Nombre, Descripcion)
+VALUES
+    ('Electrónica',      'Equipos electrónicos, sensores y accesorios'),
+    ('Cómputo',          'Laptops, periféricos, almacenamiento y redes'),
+    ('Oficina',          'Papelería, organización y suministros de escritorio'),
+    ('Bebidas',          'Bebidas embotelladas, jugos y maltas'),
+    ('Alimentos Secos',  'Granos, pastas, conservas y productos de despensa'),
+    ('Limpieza',         'Desinfectantes, detergentes y suministros de aseo'),
+    ('Ferretería',       'Herramientas manuales, fijaciones y repuestos'),
+    ('Higiene Personal', 'Artículos de cuidado e higiene diaria');
+GO
+
+-- 20 Productos
+INSERT INTO dbo.Productos (SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo)
+VALUES
+    ('PRD-001', 'Teclado Mecánico Inalámbrico',     2, 1,  4200.00,  40,  8),
+    ('PRD-002', 'Mouse Óptico Ergonómico',            2, 1,  1450.00,  50, 10),
+    ('PRD-003', 'Monitor LED 24 Pulgadas FHD',        2, 1, 11800.00,  25,  5),
+    ('PRD-004', 'Cable USB-C a HDMI 2.0 (2m)',        1, 1,   850.00,  60, 12),
+    ('PRD-005', 'Adaptador Corriente 65W USB-C',      1, 1,  2100.00,  35,  7),
+    ('PRD-006', 'Multímetro Digital Automático',      1, 2,  2950.00,  20,  4),
+    ('PRD-007', 'Resma Papel Bond Carta (500 hojas)', 3, 1,   420.00,  90, 20),
+    ('PRD-008', 'Caja Bolígrafos Tinta Azul (12u)',   3, 1,   310.00,  75, 15),
+    ('PRD-009', 'Grapadora Metálica Estándar',        3, 2,   680.00,  30,  6),
+    ('PRD-010', 'Agua Purificada Botellón 5 Gal',     4, 1,   120.00, 120, 25),
+    ('PRD-011', 'Malta Artesanal Pack 6 Unidades',    4, 1,   540.00,  80, 15),
+    ('PRD-012', 'Jugo Natural Naranja 1L',            4, 2,   165.00,  65, 12),
+    ('PRD-013', 'Arroz Seleccionado Saco 10 lb',      5, 1,   690.00,  70, 15),
+    ('PRD-014', 'Aceite Vegetal Galón',              5, 1,   890.00,  45, 10),
+    ('PRD-015', 'Pasta Espagueti Paquete 400g',       5, 2,    85.00, 110, 20),
+    ('PRD-016', 'Cloro Desinfectante Galón',          6, 1,   210.00,  55, 10),
+    ('PRD-017', 'Detergente Líquido Ropa 2L',         6, 2,   460.00,  40,  8),
+    ('PRD-018', 'Juego Destornilladores Precisión',    7, 2,  1150.00,  30,  6),
+    ('PRD-019', 'Cinta Aislante Negra (Pack 3)',      7, 1,   240.00,  60, 12),
+    ('PRD-020', 'Jabón Líquido Manos Galón',          8, 1,   520.00,  50, 10);
+GO
+
+-- ----------------------------------------------------------------------------
+-- PROCEDIMIENTO PARA REGISTRAR ENTRADAS Y SALIDAS CON ACTUALIZACIÓN DE STOCK
+-- ----------------------------------------------------------------------------
+CREATE OR ALTER PROCEDURE dbo.sp_RegistrarMovimiento
+    @ProductoId     INT,
+    @AlmacenId      INT,
+    @TipoMovimiento VARCHAR(10),
+    @Cantidad       INT,
+    @CostoUnitario  DECIMAL(12,2),
+    @Referencia     VARCHAR(80) = NULL,
+    @Observacion    VARCHAR(250) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF @TipoMovimiento NOT IN ('ENTRADA', 'SALIDA')
+            THROW 50001, 'Tipo de movimiento inválido. Use ENTRADA o SALIDA.', 1;
+
+        IF @Cantidad <= 0
+            THROW 50002, 'La cantidad debe ser mayor que cero.', 1;
+
+        DECLARE @StockActual INT;
+        SELECT @StockActual = StockActual
+        FROM dbo.Productos WITH (UPDLOCK, ROWLOCK)
+        WHERE ProductoId = @ProductoId;
+
+        IF @StockActual IS NULL
+            THROW 50003, 'El producto no existe.', 1;
+
+        IF @TipoMovimiento = 'SALIDA' AND @StockActual < @Cantidad
+            THROW 50004, 'Stock insuficiente para realizar la salida.', 1;
+
+        INSERT INTO dbo.MovimientosInventario (
+            ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+        )
+        VALUES (
+            @ProductoId, @AlmacenId, @TipoMovimiento, @Cantidad, @CostoUnitario, @Referencia, @Observacion
+        );
+
+        UPDATE dbo.Productos
+        SET StockActual = CASE
+            WHEN @TipoMovimiento = 'ENTRADA' THEN StockActual + @Cantidad
+            WHEN @TipoMovimiento = 'SALIDA'  THEN StockActual - @Cantidad
+        END
+        WHERE ProductoId = @ProductoId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ----------------------------------------------------------------------------
+-- 5 ENTRADAS REGISTRADAS
+-- ----------------------------------------------------------------------------
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 1,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 15, @CostoUnitario = 3500.00, @Referencia = 'ENT-001', @Observacion = 'Compra proveedor cómputo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 3,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 10, @CostoUnitario = 9800.00, @Referencia = 'ENT-002', @Observacion = 'Reposición monitores';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 7,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 30, @CostoUnitario =  340.00, @Referencia = 'ENT-003', @Observacion = 'Abastecimiento papelería';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 11, @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 24, @CostoUnitario =  420.00, @Referencia = 'ENT-004', @Observacion = 'Entrada lote bebidas';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 13, @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 25, @CostoUnitario =  550.00, @Referencia = 'ENT-005', @Observacion = 'Compra alimentos secos';
+
+-- ----------------------------------------------------------------------------
+-- 10 SALIDAS REGISTRADAS
+-- ----------------------------------------------------------------------------
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 1,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  5, @CostoUnitario = 3500.00, @Referencia = 'SAL-001', @Observacion = 'Salida área desarrollo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 2,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  8, @CostoUnitario = 1100.00, @Referencia = 'SAL-002', @Observacion = 'Entrega estaciones trabajo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 4,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 12, @CostoUnitario =  600.00, @Referencia = 'SAL-003', @Observacion = 'Soporte técnico';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 7,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 20, @CostoUnitario =  340.00, @Referencia = 'SAL-004', @Observacion = 'Consumo oficina administrativa';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 8,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 10, @CostoUnitario =  220.00, @Referencia = 'SAL-005', @Observacion = 'Material de oficina';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 10, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 25, @CostoUnitario =   90.00, @Referencia = 'SAL-006', @Observacion = 'Consumo diario planta';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 11, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 15, @CostoUnitario =  420.00, @Referencia = 'SAL-007', @Observacion = 'Despacho evento interno';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 13, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 12, @CostoUnitario =  550.00, @Referencia = 'SAL-008', @Observacion = 'Salida comedor';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 16, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  9, @CostoUnitario =  150.00, @Referencia = 'SAL-009', @Observacion = 'Limpieza áreas comunes';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 20, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  7, @CostoUnitario =  380.00, @Referencia = 'SAL-010', @Observacion = 'Reposición dispensadores';
+GO
+
+-- ----------------------------------------------------------------------------
+-- EJEMPLOS DE CRUD EN SQL (SELECT, UPDATE Y DELETE)
+-- ----------------------------------------------------------------------------
+SELECT p.ProductoId, p.SKU, p.Nombre AS Producto, c.Nombre AS Categoria, p.PrecioUnitario, p.StockActual
+FROM dbo.Productos p
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+ORDER BY p.ProductoId;
+
+UPDATE dbo.Productos
+SET PrecioUnitario = 4450.00,
+    StockMinimo = 10
+WHERE SKU = 'PRD-001';
+
+INSERT INTO dbo.MovimientosInventario (ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion)
+VALUES (1, 1, 'ENTRADA', 1, 3500.00, 'TEMP-DEL', 'Fila temporal para prueba de DELETE');
+
+DELETE FROM dbo.MovimientosInventario
+WHERE Referencia = 'TEMP-DEL';
+GO
+
+-- ----------------------------------------------------------------------------
+-- VISTAS TIPO REPORTE
+-- ----------------------------------------------------------------------------
+CREATE OR ALTER VIEW dbo.vw_ReporteInventarioActual
+AS
+SELECT
+    p.ProductoId,
+    p.SKU,
+    p.Nombre AS Producto,
+    c.Nombre AS Categoria,
+    a.Nombre AS Almacen,
+    p.StockActual,
+    p.StockMinimo,
+    p.PrecioUnitario,
+    CAST(p.StockActual * p.PrecioUnitario AS DECIMAL(14,2)) AS ValorTotalVenta,
+    CASE
+        WHEN p.StockActual = 0 THEN 'SIN STOCK'
+        WHEN p.StockActual <= p.StockMinimo THEN 'BAJO STOCK'
+        ELSE 'NORMAL'
+    END AS EstadoStock
+FROM dbo.Productos p
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+INNER JOIN dbo.Almacenes a  ON p.AlmacenId = a.AlmacenId
+WHERE p.Activo = 1;
+GO
+
+CREATE OR ALTER VIEW dbo.vw_ReporteMovimientosDetalle
+AS
+SELECT
+    m.MovimientoId,
+    m.FechaMovimiento,
+    m.TipoMovimiento,
+    p.SKU,
+    p.Nombre AS Producto,
+    c.Nombre AS Categoria,
+    a.Nombre AS Almacen,
+    m.Cantidad,
+    m.CostoUnitario,
+    CAST(m.Cantidad * m.CostoUnitario AS DECIMAL(14,2)) AS MontoTotal,
+    m.Referencia,
+    m.Observacion
+FROM dbo.MovimientosInventario m
+INNER JOIN dbo.Productos p  ON m.ProductoId = p.ProductoId
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+INNER JOIN dbo.Almacenes a  ON m.AlmacenId = a.AlmacenId;
+GO
+
+CREATE OR ALTER VIEW dbo.vw_ReporteResumenPorCategoria
+AS
+SELECT
+    c.CategoriaId,
+    c.Nombre AS Categoria,
+    COUNT(DISTINCT p.ProductoId) AS TotalProductos,
+    ISNULL(SUM(p.StockActual), 0) AS UnidadesEnStock,
+    ISNULL(SUM(CASE WHEN m.TipoMovimiento = 'ENTRADA' THEN m.Cantidad ELSE 0 END), 0) AS TotalEntradas,
+    ISNULL(SUM(CASE WHEN m.TipoMovimiento = 'SALIDA'  THEN m.Cantidad ELSE 0 END), 0) AS TotalSalidas,
+    CAST(ISNULL(SUM(p.StockActual * p.PrecioUnitario), 0) AS DECIMAL(14,2)) AS ValorInventario
+FROM dbo.Categorias c
+LEFT JOIN dbo.Productos p             ON c.CategoriaId = p.CategoriaId
+LEFT JOIN dbo.MovimientosInventario m ON p.ProductoId = m.ProductoId
+GROUP BY c.CategoriaId, c.Nombre;
+GO
+
+-- ----------------------------------------------------------------------------
+-- CONFIGURACIÓN DE USUARIO SQL SERVER (JUANCITO / 123456)
+-- ----------------------------------------------------------------------------
+USE master;
+GO
+IF SUSER_ID('JUANCITO') IS NULL
+BEGIN
+    CREATE LOGIN [JUANCITO] WITH PASSWORD = N'123456', CHECK_POLICY = OFF, CHECK_EXPIRATION = OFF;
+END;
+GO
+
+USE ControlInventarioDB;
+GO
+IF USER_ID('JUANCITO') IS NULL
+BEGIN
+    CREATE USER [JUANCITO] FOR LOGIN [JUANCITO];
+END;
+GO
+ALTER ROLE db_datareader ADD MEMBER [JUANCITO];
+ALTER ROLE db_datawriter ADD MEMBER [JUANCITO];
+GRANT EXECUTE ON dbo.sp_RegistrarMovimiento TO [JUANCITO];
+GO</code></pre>
+        </div>
+      </div>
+    </section>
+
+
+<!-- SECCIÓN FINAL: DIAGRAMA ENTIDAD-RELACIÓN REAL EN SQL SERVER (SSMS DATABASE DIAGRAM) -->
+    <section id="diagrama-sql-server" class="mb-5" style="scroll-margin-top: 92px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <span class="badge rounded-pill text-bg-info text-dark fw-bold mb-2">
+            <i class="fa-solid fa-diagram-project me-1"></i>SSMS Database Diagram • Modelo Físico Real
+          </span>
+          <h3 class="fw-bold mb-1">Diagrama Relacional Real en SQL Server Management Studio (SSMS)</h3>
+          <p class="small mb-0" style="color: var(--text-muted);">
+            Así luce el diagrama físico generado directamente por <strong>SQL Server</strong> dentro de <code>ControlInventarioDB → Database Diagrams</code> al agregar las 4 tablas (<code>dbo.Categorias</code>, <code>dbo.Almacenes</code>, <code>dbo.Productos</code> y <code>dbo.MovimientosInventario</code>), mostrando llaves primarias (<i class="fa-solid fa-key text-warning"></i>), llaves foráneas, tipos de datos y cardinalidad <code>1 : ∞</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Lienzo estilo SSMS Database Diagram (Canvas blanco/cuadrícula técnica con tablas reales) -->
+      <div class="rounded-4 overflow-hidden shadow-sm mb-4" style="border: 1px solid var(--border-subtle); background: #f8fafc;">
+        <!-- Barra superior simulando pestaña de SSMS -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2" style="background: #1e293b; color: #f8fafc; border-bottom: 2px solid #eab308;">
+          <div class="d-flex align-items-center gap-2 small font-mono">
+            <i class="fa-solid fa-sitemap text-warning"></i>
+            <strong>TU IP.ControlInventarioDB - dbo.Diagrama_Inventario_Real*</strong>
+          </div>
+          <div class="d-flex align-items-center gap-3 small" style="color: #cbd5e1;">
+            <span><i class="fa-solid fa-key text-warning me-1"></i>PK (Lado 1)</span>
+            <span><strong class="text-info">∞</strong> FK (Lado N)</span>
+            <span class="badge bg-warning text-dark">100% Zoom</span>
+          </div>
+        </div>
+
+        <!-- SVG Interactivo con el Diagrama Físico Real de SQL Server -->
+        <div class="table-responsive" style="background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 18px 18px;">
+          <svg viewBox="0 0 1120 620" width="100%" style="min-width: 960px; display: block; font-family: 'Segoe UI', Tahoma, sans-serif;">
+            <defs>
+              <filter id="ssmsShadow" x="-5%" y="-5%" width="110%" height="110%">
+                <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.16"/>
+              </filter>
+            </defs>
+
+            <!-- ============================================================
+                 CONECTORES DE RELACIÓN REALES DE SQL SERVER (1 a ∞)
+                 ============================================================ -->
+
+            <!-- 1) FK_Productos_Categorias: Categorias.CategoriaId (1) -> Productos.CategoriaId (∞) -->
+            <path d="M 300 92 L 365 92 L 365 135 L 420 135" fill="none" stroke="#334155" stroke-width="2.2"/>
+            <!-- Icono Llave (Lado 1 en Categorias) -->
+            <circle cx="310" cy="92" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.3"/>
+            <line x1="315" y1="92" x2="326" y2="92" stroke="#78350f" stroke-width="2"/>
+            <line x1="322" y1="92" x2="322" y2="97" stroke="#78350f" stroke-width="1.6"/>
+            <line x1="326" y1="92" x2="326" y2="97" stroke="#78350f" stroke-width="1.6"/>
+            <!-- Icono Infinito ∞ (Lado N en Productos) -->
+            <text x="396" y="130" font-size="18" font-weight="bold" fill="#0f172a">∞</text>
+            <rect x="318" y="66" width="142" height="18" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+            <text x="389" y="78" font-size="9.5" font-weight="600" text-anchor="middle" fill="#1e293b">FK_Productos_Categorias</text>
+
+            <!-- 2) FK_Productos_Almacenes: Almacenes.AlmacenId (1) -> Productos.AlmacenId (∞) -->
+            <path d="M 300 375 L 365 375 L 365 159 L 420 159" fill="none" stroke="#334155" stroke-width="2.2"/>
+            <!-- Icono Llave (Lado 1 en Almacenes) -->
+            <circle cx="310" cy="375" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.3"/>
+            <line x1="315" y1="375" x2="326" y2="375" stroke="#78350f" stroke-width="2"/>
+            <line x1="322" y1="375" x2="322" y2="380" stroke="#78350f" stroke-width="1.6"/>
+            <line x1="326" y1="375" x2="326" y2="380" stroke="#78350f" stroke-width="1.6"/>
+            <!-- Icono Infinito ∞ (Lado N en Productos) -->
+            <text x="396" y="155" font-size="18" font-weight="bold" fill="#0f172a">∞</text>
+            <rect x="308" y="392" width="138" height="18" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+            <text x="377" y="404" font-size="9.5" font-weight="600" text-anchor="middle" fill="#1e293b">FK_Productos_Almacenes</text>
+
+            <!-- 3) FK_Movimientos_Productos: Productos.ProductoId (1) -> MovimientosInventario.ProductoId (∞) -->
+            <path d="M 700 63 L 760 63 L 760 112 L 810 112" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+            <!-- Icono Llave (Lado 1 en Productos) -->
+            <circle cx="710" cy="63" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.3"/>
+            <line x1="715" y1="63" x2="726" y2="63" stroke="#78350f" stroke-width="2"/>
+            <line x1="722" y1="63" x2="722" y2="68" stroke="#78350f" stroke-width="1.6"/>
+            <line x1="726" y1="63" x2="726" y2="68" stroke="#78350f" stroke-width="1.6"/>
+            <!-- Icono Infinito ∞ (Lado N en MovimientosInventario) -->
+            <text x="787" y="107" font-size="18" font-weight="bold" fill="#0369a1">∞</text>
+            <rect x="708" y="38" width="150" height="18" rx="4" fill="#e0f2fe" stroke="#38bdf8" stroke-width="0.8"/>
+            <text x="783" y="50" font-size="9.5" font-weight="600" text-anchor="middle" fill="#0369a1">FK_Movimientos_Productos</text>
+
+            <!-- 4) FK_Movimientos_Almacenes: Almacenes.AlmacenId (1) -> MovimientosInventario.AlmacenId (∞) -->
+            <path d="M 300 420 L 760 420 L 760 136 L 810 136" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="6,3"/>
+            <!-- Icono Llave (Lado 1 en Almacenes) -->
+            <circle cx="310" cy="420" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.3"/>
+            <line x1="315" y1="420" x2="326" y2="420" stroke="#78350f" stroke-width="2"/>
+            <line x1="322" y1="420" x2="322" y2="425" stroke="#78350f" stroke-width="1.6"/>
+            <line x1="326" y1="420" x2="326" y2="425" stroke="#78350f" stroke-width="1.6"/>
+            <!-- Icono Infinito ∞ (Lado N en MovimientosInventario) -->
+            <text x="787" y="132" font-size="18" font-weight="bold" fill="#047857">∞</text>
+            <rect x="495" y="428" width="152" height="18" rx="4" fill="#d1fae5" stroke="#34d399" stroke-width="0.8"/>
+            <text x="571" y="440" font-size="9.5" font-weight="600" text-anchor="middle" fill="#065f46">FK_Movimientos_Almacenes</text>
+
+            <!-- ============================================================
+                 TABLA 1: dbo.Categorias
+                 ============================================================ -->
+            <g transform="translate(30, 40)" filter="url(#ssmsShadow)">
+              <rect width="270" height="162" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M 0 6 Q 0 0 6 0 L 264 0 Q 270 0 270 6 L 270 30 L 0 30 Z" fill="#1d4ed8"/>
+              <text x="12" y="20" font-size="12.5" font-weight="bold" fill="#ffffff">dbo.Categorias</text>
+              <text x="258" y="19" font-size="10" text-anchor="end" fill="#dbeafe">Tabla 1</text>
+
+              <!-- Columnas -->
+              <rect x="1" y="30" width="268" height="24" fill="#fef9c3"/>
+              <text x="12" y="46" font-size="11" font-weight="bold" fill="#78350f">🔑 CategoriaId</text>
+              <text x="258" y="46" font-size="10.5" text-anchor="end" fill="#475569">int (PK, Identity)</text>
+
+              <text x="12" y="70" font-size="11" font-weight="600" fill="#0f172a">• Nombre</text>
+              <text x="258" y="70" font-size="10.5" text-anchor="end" fill="#475569">varchar(80) UQ</text>
+
+              <text x="12" y="94" font-size="11" fill="#334155">◦ Descripcion</text>
+              <text x="258" y="94" font-size="10.5" text-anchor="end" fill="#64748b">varchar(250) NULL</text>
+
+              <text x="12" y="118" font-size="11" fill="#0f172a">• Activa</text>
+              <text x="258" y="118" font-size="10.5" text-anchor="end" fill="#475569">bit</text>
+
+              <text x="12" y="142" font-size="11" fill="#0f172a">• FechaCreacion</text>
+              <text x="258" y="142" font-size="10.5" text-anchor="end" fill="#475569">datetime2(0)</text>
+            </g>
+
+            <!-- ============================================================
+                 TABLA 2: dbo.Almacenes
+                 ============================================================ -->
+            <g transform="translate(30, 325)" filter="url(#ssmsShadow)">
+              <rect width="270" height="162" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M 0 6 Q 0 0 6 0 L 264 0 Q 270 0 270 6 L 270 30 L 0 30 Z" fill="#047857"/>
+              <text x="12" y="20" font-size="12.5" font-weight="bold" fill="#ffffff">dbo.Almacenes</text>
+              <text x="258" y="19" font-size="10" text-anchor="end" fill="#d1fae5">Tabla 2</text>
+
+              <rect x="1" y="30" width="268" height="24" fill="#fef9c3"/>
+              <text x="12" y="46" font-size="11" font-weight="bold" fill="#78350f">🔑 AlmacenId</text>
+              <text x="258" y="46" font-size="10.5" text-anchor="end" fill="#475569">int (PK, Identity)</text>
+
+              <text x="12" y="70" font-size="11" font-weight="600" fill="#0f172a">• Codigo</text>
+              <text x="258" y="70" font-size="10.5" text-anchor="end" fill="#475569">varchar(20) UQ</text>
+
+              <text x="12" y="94" font-size="11" fill="#0f172a">• Nombre</text>
+              <text x="258" y="94" font-size="10.5" text-anchor="end" fill="#475569">varchar(100)</text>
+
+              <text x="12" y="118" font-size="11" fill="#334155">◦ Ubicacion</text>
+              <text x="258" y="118" font-size="10.5" text-anchor="end" fill="#64748b">varchar(150) NULL</text>
+
+              <text x="12" y="142" font-size="11" fill="#0f172a">• Activo</text>
+              <text x="258" y="142" font-size="10.5" text-anchor="end" fill="#475569">bit</text>
+            </g>
+
+            <!-- ============================================================
+                 TABLA 3: dbo.Productos
+                 ============================================================ -->
+            <g transform="translate(420, 20)" filter="url(#ssmsShadow)">
+              <rect width="280" height="282" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M 0 6 Q 0 0 6 0 L 274 0 Q 280 0 280 6 L 280 30 L 0 30 Z" fill="#0f172a"/>
+              <text x="12" y="20" font-size="12.5" font-weight="bold" fill="#38bdf8">dbo.Productos</text>
+              <text x="268" y="19" font-size="10" text-anchor="end" fill="#94a3b8">Tabla 3</text>
+
+              <rect x="1" y="30" width="278" height="24" fill="#fef9c3"/>
+              <text x="12" y="46" font-size="11" font-weight="bold" fill="#78350f">🔑 ProductoId</text>
+              <text x="268" y="46" font-size="10.5" text-anchor="end" fill="#475569">int (PK, Identity)</text>
+
+              <text x="12" y="70" font-size="11" font-weight="600" fill="#0f172a">• SKU</text>
+              <text x="268" y="70" font-size="10.5" text-anchor="end" fill="#475569">varchar(30) UQ</text>
+
+              <text x="12" y="94" font-size="11" fill="#0f172a">• Nombre</text>
+              <text x="268" y="94" font-size="10.5" text-anchor="end" fill="#475569">varchar(120)</text>
+
+              <rect x="1" y="102" width="278" height="22" fill="#eff6ff"/>
+              <text x="12" y="117" font-size="11" font-weight="600" fill="#1d4ed8">🔗 CategoriaId</text>
+              <text x="268" y="117" font-size="10.5" text-anchor="end" fill="#1d4ed8">int (FK)</text>
+
+              <rect x="1" y="126" width="278" height="22" fill="#ecfdf5"/>
+              <text x="12" y="141" font-size="11" font-weight="600" fill="#047857">🔗 AlmacenId</text>
+              <text x="268" y="141" font-size="10.5" text-anchor="end" fill="#047857">int (FK)</text>
+
+              <text x="12" y="165" font-size="11" fill="#0f172a">• PrecioUnitario</text>
+              <text x="268" y="165" font-size="10.5" text-anchor="end" fill="#475569">decimal(12,2)</text>
+
+              <text x="12" y="189" font-size="11" font-weight="600" fill="#0f172a">• StockActual</text>
+              <text x="268" y="189" font-size="10.5" text-anchor="end" fill="#475569">int</text>
+
+              <text x="12" y="213" font-size="11" fill="#0f172a">• StockMinimo</text>
+              <text x="268" y="213" font-size="10.5" text-anchor="end" fill="#475569">int</text>
+
+              <text x="12" y="237" font-size="11" fill="#0f172a">• Activo</text>
+              <text x="268" y="237" font-size="10.5" text-anchor="end" fill="#475569">bit</text>
+
+              <text x="12" y="261" font-size="11" fill="#0f172a">• FechaRegistro</text>
+              <text x="268" y="261" font-size="10.5" text-anchor="end" fill="#475569">datetime2(0)</text>
+            </g>
+
+            <!-- ============================================================
+                 TABLA 4: dbo.MovimientosInventario
+                 ============================================================ -->
+            <g transform="translate(810, 45)" filter="url(#ssmsShadow)">
+              <rect width="280" height="258" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M 0 6 Q 0 0 6 0 L 274 0 Q 280 0 280 6 L 280 30 L 0 30 Z" fill="#0369a1"/>
+              <text x="12" y="20" font-size="12.5" font-weight="bold" fill="#ffffff">dbo.MovimientosInventario</text>
+              <text x="268" y="19" font-size="10" text-anchor="end" fill="#e0f2fe">Tabla 4</text>
+
+              <rect x="1" y="30" width="278" height="24" fill="#fef9c3"/>
+              <text x="12" y="46" font-size="11" font-weight="bold" fill="#78350f">🔑 MovimientoId</text>
+              <text x="268" y="46" font-size="10.5" text-anchor="end" fill="#475569">int (PK, Identity)</text>
+
+              <rect x="1" y="54" width="278" height="22" fill="#e0f2fe"/>
+              <text x="12" y="69" font-size="11" font-weight="600" fill="#0369a1">🔗 ProductoId</text>
+              <text x="268" y="69" font-size="10.5" text-anchor="end" fill="#0369a1">int (FK)</text>
+
+              <rect x="1" y="78" width="278" height="22" fill="#ecfdf5"/>
+              <text x="12" y="93" font-size="11" font-weight="600" fill="#047857">🔗 AlmacenId</text>
+              <text x="268" y="93" font-size="10.5" text-anchor="end" fill="#047857">int (FK)</text>
+
+              <text x="12" y="117" font-size="11" font-weight="600" fill="#0f172a">• TipoMovimiento</text>
+              <text x="268" y="117" font-size="10.5" text-anchor="end" fill="#475569">varchar(10) CK</text>
+
+              <text x="12" y="141" font-size="11" fill="#0f172a">• Cantidad</text>
+              <text x="268" y="141" font-size="10.5" text-anchor="end" fill="#475569">int (&gt; 0)</text>
+
+              <text x="12" y="165" font-size="11" fill="#0f172a">• CostoUnitario</text>
+              <text x="268" y="165" font-size="10.5" text-anchor="end" fill="#475569">decimal(12,2)</text>
+
+              <text x="12" y="189" font-size="11" fill="#334155">◦ Referencia</text>
+              <text x="268" y="189" font-size="10.5" text-anchor="end" fill="#64748b">varchar(80) NULL</text>
+
+              <text x="12" y="213" font-size="11" fill="#334155">◦ Observacion</text>
+              <text x="268" y="213" font-size="10.5" text-anchor="end" fill="#64748b">varchar(250) NULL</text>
+
+              <text x="12" y="237" font-size="11" fill="#0f172a">• FechaMovimiento</text>
+              <text x="268" y="237" font-size="10.5" text-anchor="end" fill="#475569">datetime2(0)</text>
+            </g>
+
+            <!-- Leyenda inferior dentro del lienzo SSMS -->
+            <g transform="translate(420, 485)">
+              <rect width="670" height="105" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+              <text x="16" y="24" font-size="11.5" font-weight="bold" fill="#0f172a">Resumen de Integridad Referencial en ControlInventarioDB:</text>
+              <text x="16" y="45" font-size="10.5" fill="#334155">1. dbo.Categorias (1) ──&lt; dbo.Productos (∞) : Cada producto pertenece a una categoría (8 categorías iniciales).</text>
+              <text x="16" y="64" font-size="10.5" fill="#334155">2. dbo.Almacenes (1) ──&lt; dbo.Productos (∞) : Cada producto tiene un almacén principal asignado (ALM-01 / ALM-02).</text>
+              <text x="16" y="83" font-size="10.5" fill="#334155">3. dbo.Productos (1) y dbo.Almacenes (1) ──&lt; dbo.MovimientosInventario (∞) : Kardex auditado de ENTRADA y SALIDA.</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Pasos para generar este mismo diagrama real en tu SSMS -->
+      <div class="p-4 rounded-4" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+        <h6 class="fw-bold mb-2">
+          <i class="fa-solid fa-computer-mouse text-info me-2"></i>Cómo generar este mismo diagrama real dentro de tu SQL Server Management Studio (SSMS):
+        </h6>
+        <ol class="small mb-0 ps-3" style="color: var(--text-muted); line-height: 1.7;">
+          <li>En el <strong>Object Explorer</strong> de SSMS, expande <strong>Databases → ControlInventarioDB</strong>.</li>
+          <li>Haz clic derecho sobre la carpeta <strong>Database Diagrams</strong> y selecciona <strong>New Database Diagram</strong> (si aparece el mensaje de objetos de soporte de diagramas, pulsa <strong>Yes</strong>).</li>
+          <li>En la ventana <em>Add Table</em>, selecciona las 4 tablas (<code>Almacenes</code>, <code>Categorias</code>, <code>MovimientosInventario</code> y <code>Productos</code>), haz clic en <strong>Add</strong> y luego en <strong>Close</strong>.</li>
+          <li>Haz clic derecho sobre el lienzo blanco → <strong>Table View → Standard</strong> (para ver columnas, tipos de datos y nulabilidad como en la imagen superior) y presiona <strong>Ctrl + S</strong> para guardarlo como <code>Diagrama_Inventario_Real</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+
+    <!-- ===================================================================
+         SECCIÓN 5: APLICACIÓN DE CONSOLA EN PYTHON (app_consola.py)
+    ==================================================================== -->
+    <section id="sec-consola" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">05 • Cliente CLI en Python</span>
+        <h2 class="section-title h3 mt-1">Aplicación de Consola Interactiva + 2 Reportes PDF (<code>app_consola.py</code>)</h2>
+        <p style="color: var(--text-muted);">
+          Ofrece un menú interactivo para listar productos, registrar <strong>ENTRADA</strong> completa (con corrección inmediata si el SKU está duplicado sin borrar el resto de datos), actualizar una <strong>ENTRADA</strong> existente por ID o SKU ajustando la diferencia de stock, registrar <strong>SALIDA</strong> validando existencias y generar los dos reportes PDF con marca de tiempo.
+        </p>
+      </div>
+
+      <div class="code-wrapper">
+        <div class="code-toolbar-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="window-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+            </div>
+            <span class="font-mono fw-semibold text-success small">app_consola.py</span>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-light" onclick="copiarCodigo('code-consola', this)">
+              <i class="fa-regular fa-copy me-1"></i>Copiar Código
+            </button>
+            <button type="button" class="btn btn-sm btn-success fw-bold" onclick="descargarArchivo('code-consola', 'app_consola.py', 'text/x-python')">
+              <i class="fa-solid fa-download me-1"></i>Descargar app_consola.py
+            </button>
+          </div>
+        </div>
+        <div class="code-scroll">
+<pre class="line-numbers"><code id="code-consola" class="language-python">"""
+================================================================================
+MÓDULO      : app_consola.py
+AUTOR       : Ing. Juancito Peña Vizcaíno (@JuancitoDevV)
+DESCRIPCIÓN : Consola de inventario con flujo claro:
+              - ENTRADA: captura completa, corrección inmediata de SKU duplicado
+                sin perder datos, y actualización de entradas por ID/SKU.
+              - SALIDA: selección de producto, vista previa de stock restante y
+                descuento seguro en SQL Server.
+              - 2 Reportes PDF con marca de tiempo (YYYYMMDD_HHMMSS).
+================================================================================
+"""
+
+import os
+from datetime import datetime
+import pyodbc
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph,
+    Spacer,
+    PageBreak,
+)
+
+DB_HOST = os.getenv("DB_HOST", "TU IP")
+DB_PORT = os.getenv("DB_PORT", "1433")
+DB_NAME = os.getenv("DB_NAME", "ControlInventarioDB")
+DB_USER = os.getenv("DB_USER", "JUANCITO")
+DB_PASS = os.getenv("DB_PASS", "123456")
+DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
+
+
+def obtener_conexion() -> pyodbc.Connection:
+    conn_str = (
+        f"DRIVER={{{DB_DRIVER}}};"
+        f"SERVER={DB_HOST},{DB_PORT};"
+        f"DATABASE={DB_NAME};"
+        f"UID={DB_USER};"
+        f"PWD={DB_PASS};"
+        "TrustServerCertificate=yes;"
+    )
+    return pyodbc.connect(conn_str, timeout=10)
+
+
+def construir_nombre_pdf(prefijo: str) -> str:
+    return f"{prefijo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+
+def generar_reporte_inventario_pdf(
+    conn: pyodbc.Connection, salida_pdf: str | None = None
+) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf("Reporte_01_Inventario_Actual")
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT SKU, Producto, Categoria, Almacen, StockActual, StockMinimo,
+               PrecioUnitario, ValorTotalVenta, EstadoStock
+        FROM dbo.vw_ReporteInventarioActual
+        ORDER BY ProductoId
+    """)
+    filas = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "Titulo1", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sub_style = ParagraphStyle(
+        "Sub1", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 01 — INVENTARIO ACTUAL Y VALORACIÓN DE STOCK", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 12),
+    ]
+
+    data = [
+        ["SKU", "Producto", "Categoría", "Almacén", "Stock", "Mín.", "Precio", "Valor Venta", "Estado"]
+    ]
+    total_unidades = 0
+    total_valor = 0.0
+    for r in filas:
+        s_val = int(r.StockActual)
+        v_val = float(r.ValorTotalVenta)
+        total_unidades += s_val
+        total_valor += v_val
+        data.append([
+            r.SKU, r.Producto[:34], r.Categoria[:18], r.Almacen[:20],
+            f"{s_val:,}", f"{int(r.StockMinimo):,}", f"${float(r.PrecioUnitario):,.2f}",
+            f"${v_val:,.2f}", r.EstadoStock,
+        ])
+    data.append(["TOTAL", "", "", "", f"{total_unidades:,}", "", "", f"${total_valor:,.2f}", ""])
+
+    tabla = Table(
+        data,
+        repeatRows=1,
+        colWidths=[0.85 * inch, 2.50 * inch, 1.35 * inch, 1.50 * inch, 0.65 * inch, 0.55 * inch, 0.95 * inch, 1.10 * inch, 0.95 * inch],
+    )
+    tabla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E2E8F0")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (4, 1), (7, -1), "RIGHT"),
+        ("ALIGN", (8, 1), (8, -1), "CENTER"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(tabla)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def generar_reporte_movimientos_pdf(
+    conn: pyodbc.Connection, salida_pdf: str | None = None
+) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf(
+        "Reporte_02_Kardex_Movimientos_y_Categorias"
+    )
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT MovimientoId, FechaMovimiento, TipoMovimiento, SKU, Producto,
+               Categoria, Cantidad, CostoUnitario, MontoTotal, Referencia
+        FROM dbo.vw_ReporteMovimientosDetalle
+        ORDER BY MovimientoId
+    """)
+    movs = cur.fetchall()
+
+    cur.execute("""
+        SELECT Categoria, TotalProductos, UnidadesEnStock, TotalEntradas, TotalSalidas, ValorInventario
+        FROM dbo.vw_ReporteResumenPorCategoria
+        ORDER BY CategoriaId
+    """)
+    cats = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "Titulo2", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sec_style = ParagraphStyle(
+        "Sec2", parent=styles["Heading2"], fontSize=11, textColor=colors.HexColor("#0369A1")
+    )
+    sub_style = ParagraphStyle(
+        "Sub2", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 02 — KARDEX DE MOVIMIENTOS Y RESUMEN POR CATEGORÍA", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 10),
+        Paragraph("A) Detalle Cronológico de Entradas y Salidas", sec_style),
+        Spacer(1, 6),
+    ]
+
+    mov_data = [
+        ["ID", "Fecha", "Tipo", "SKU", "Producto", "Categoría", "Cant.", "Costo Unit.", "Monto Total", "Ref."]
+    ]
+    total_monto = 0.0
+    for m in movs:
+        monto = float(m.MontoTotal)
+        total_monto += monto
+        fecha_str = (
+            m.FechaMovimiento.strftime("%Y-%m-%d %H:%M")
+            if hasattr(m.FechaMovimiento, "strftime")
+            else str(m.FechaMovimiento)[:16]
+        )
+        mov_data.append([
+            str(m.MovimientoId), fecha_str, m.TipoMovimiento, m.SKU,
+            m.Producto[:28], m.Categoria[:16], str(m.Cantidad),
+            f"${float(m.CostoUnitario):,.2f}", f"${monto:,.2f}", m.Referencia or "-",
+        ])
+    mov_data.append(["TOTAL", "", "", "", "", "", "", "", f"${total_monto:,.2f}", ""])
+
+    t_mov = Table(
+        mov_data,
+        repeatRows=1,
+        colWidths=[0.40 * inch, 1.25 * inch, 0.80 * inch, 0.75 * inch, 2.05 * inch, 1.20 * inch, 0.55 * inch, 0.90 * inch, 0.95 * inch, 0.80 * inch],
+    )
+    t_mov.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0369A1")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E0F2FE")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (6, 1), (8, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(t_mov)
+    elementos.append(PageBreak())
+
+    elementos.append(Paragraph("B) Resumen Consolidado por Categoría", sec_style))
+    elementos.append(Spacer(1, 6))
+    cat_data = [
+        ["Categoría", "Productos", "Unidades Stock", "Total Entradas", "Total Salidas", "Valor Inventario"]
+    ]
+    for c in cats:
+        cat_data.append([
+            c.Categoria, str(c.TotalProductos), f"{int(c.UnidadesEnStock):,}",
+            f"{int(c.TotalEntradas):,}", f"{int(c.TotalSalidas):,}", f"${float(c.ValorInventario):,.2f}",
+        ])
+
+    t_cat = Table(
+        cat_data,
+        repeatRows=1,
+        colWidths=[2.3 * inch, 1.1 * inch, 1.3 * inch, 1.3 * inch, 1.3 * inch, 1.5 * inch],
+    )
+    t_cat.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(t_cat)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def listar_productos(conn: pyodbc.Connection) -> None:
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT p.ProductoId, p.SKU, p.Nombre, c.Nombre AS Categoria, p.PrecioUnitario, p.StockActual
+        FROM dbo.Productos p
+        INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+        ORDER BY p.ProductoId
+    """)
+    print("\n--- PRODUCTOS ACTUALES ---")
+    for r in cur.fetchall():
+        print(
+            f"ID:{r.ProductoId:<3} | {r.SKU:<8} | {r.Nombre:<32} | "
+            f"{r.Categoria:<16} | ${r.PrecioUnitario:>8.2f} | Stock:{r.StockActual}"
+        )
+
+
+def registrar_entrada(conn: pyodbc.Connection) -> None:
+    """Captura todos los datos para ENTRADA; si el SKU ya existe al crear, corrige solo el SKU."""
+    cur = conn.cursor()
+    print("\n[ENTRADA] Llena todos los datos:")
+
+    while True:
+        sku = input("SKU (ej. PRD-021): ").strip().upper()
+        if sku:
+            break
+        print("El SKU no puede estar vacío.")
+
+    nombre = input("Nombre del producto: ").strip()
+    categoria_id = int(input("CategoriaId (1 al 8): ").strip())
+    almacen_id = int(input("AlmacenId (1 o 2) [Enter = 1]: ").strip() or "1")
+    precio = float(input("Precio unitario: ").strip())
+    cantidad = int(input("Cantidad de ENTRADA: ").strip())
+    stock_min = int(input("Stock mínimo [Enter = 5]: ").strip() or "5")
+    referencia = input("Referencia [opcional]: ").strip() or None
+
+    if cantidad <= 0:
+        raise ValueError("La cantidad debe ser mayor que 0.")
+
+    cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+    row = cur.fetchone()
+
+    if row:
+        prod_id = int(row.ProductoId)
+        cur.execute("""
+            UPDATE dbo.Productos
+            SET Nombre = ?, CategoriaId = ?, AlmacenId = ?, PrecioUnitario = ?,
+                StockMinimo = ?, StockActual = StockActual + ?
+            WHERE ProductoId = ?
+        """, (nombre, categoria_id, almacen_id, precio, stock_min, cantidad, prod_id))
+    else:
+        while True:
+            try:
+                cur.execute("""
+                    INSERT INTO dbo.Productos (
+                        SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (sku, nombre, categoria_id, almacen_id, precio, cantidad, stock_min))
+                cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                prod_id = int(cur.fetchone().ProductoId)
+                break
+            except pyodbc.IntegrityError as exc:
+                conn.rollback()
+                if "UQ_Productos_SKU" in str(exc) or "2627" in str(exc):
+                    print(f"\n[AVISO] El SKU '{sku}' ya existe. Tus demás datos siguen intactos.")
+                    sku = input("Escribe un SKU nuevo para este mismo producto: ").strip().upper()
+                else:
+                    raise
+
+    cur.execute("""
+        INSERT INTO dbo.MovimientosInventario (
+            ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+        )
+        VALUES (?, ?, 'ENTRADA', ?, ?, ?, ?)
+    """, (prod_id, almacen_id, cantidad, precio, referencia, "Entrada desde consola"))
+    conn.commit()
+    print(f"Entrada de {cantidad} unidades registrada para '{sku}'.")
+
+
+def actualizar_entrada(conn: pyodbc.Connection) -> None:
+    """Busca una ENTRADA por ID de movimiento o SKU y actualiza cantidad/costo/referencia."""
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT TOP 15 m.MovimientoId, p.SKU, p.Nombre, m.Cantidad, m.CostoUnitario, m.Referencia
+        FROM dbo.MovimientosInventario m
+        INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+        WHERE m.TipoMovimiento = 'ENTRADA'
+        ORDER BY m.MovimientoId DESC
+    """)
+    print("\n--- ÚLTIMAS ENTRADAS ---")
+    for r in cur.fetchall():
+        print(
+            f"ID:{r.MovimientoId:<4} | SKU:{r.SKU:<8} | {r.Nombre[:26]:<26} | "
+            f"Cant:{r.Cantidad:<4} | Costo:${float(r.CostoUnitario):>8.2f} | Ref:{r.Referencia or '-'}"
+        )
+
+    codigo = input("\nIngresa el ID de entrada o SKU: ").strip().upper()
+    if codigo.isdigit():
+        cur.execute("""
+            SELECT m.MovimientoId, m.ProductoId, m.Cantidad, m.CostoUnitario, m.Referencia, p.SKU, p.Nombre
+            FROM dbo.MovimientosInventario m
+            INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+            WHERE m.MovimientoId = ? AND m.TipoMovimiento = 'ENTRADA'
+        """, (int(codigo),))
+    else:
+        cur.execute("""
+            SELECT TOP 1 m.MovimientoId, m.ProductoId, m.Cantidad, m.CostoUnitario, m.Referencia, p.SKU, p.Nombre
+            FROM dbo.MovimientosInventario m
+            INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+            WHERE p.SKU = ? AND m.TipoMovimiento = 'ENTRADA'
+            ORDER BY m.MovimientoId DESC
+        """, (codigo,))
+
+    mov = cur.fetchone()
+    if not mov:
+        print("No se encontró esa entrada.")
+        return
+
+    mov_id = int(mov.MovimientoId)
+    prod_id = int(mov.ProductoId)
+    cant_ant = int(mov.Cantidad)
+    print(f"Editando Entrada #{mov_id} [{mov.SKU} - {mov.Nombre}] | Cantidad actual: {cant_ant}")
+
+    nueva_cant = int(input(f"Nueva cantidad [{cant_ant}]: ").strip() or str(cant_ant))
+    nuevo_costo = float(input(f"Nuevo costo [{float(mov.CostoUnitario):.2f}]: ").strip() or str(mov.CostoUnitario))
+    nueva_ref = input(f"Nueva referencia [{mov.Referencia or ''}]: ").strip() or mov.Referencia
+
+    if nueva_cant <= 0:
+        raise ValueError("La cantidad debe ser mayor que 0.")
+
+    diff = nueva_cant - cant_ant
+    cur.execute("""
+        UPDATE dbo.MovimientosInventario
+        SET Cantidad = ?, CostoUnitario = ?, Referencia = ?
+        WHERE MovimientoId = ?
+    """, (nueva_cant, nuevo_costo, nueva_ref, mov_id))
+    cur.execute("""
+        UPDATE dbo.Productos
+        SET StockActual = StockActual + ?
+        WHERE ProductoId = ?
+    """, (diff, prod_id))
+    conn.commit()
+    print(f"Entrada #{mov_id} actualizada (ajuste de stock: {diff:+d}).")
+
+
+def registrar_salida(conn: pyodbc.Connection) -> None:
+    """Elige el producto y registra cuántas unidades salen."""
+    listar_productos(conn)
+    clave = input("\nElige el ID o SKU del producto a sacar: ").strip().upper()
+    cur = conn.cursor()
+
+    if clave.isdigit():
+        cur.execute(
+            "SELECT ProductoId, SKU, Nombre, AlmacenId, PrecioUnitario, StockActual FROM dbo.Productos WHERE ProductoId = ?",
+            (int(clave),),
+        )
+    else:
+        cur.execute(
+            "SELECT ProductoId, SKU, Nombre, AlmacenId, PrecioUnitario, StockActual FROM dbo.Productos WHERE SKU = ?",
+            (clave,),
+        )
+
+    prod = cur.fetchone()
+    if not prod:
+        print("Producto no encontrado.")
+        return
+
+    stock_disp = int(prod.StockActual)
+    print(f"Producto: [{prod.SKU}] {prod.Nombre} | Stock disponible: {stock_disp}")
+    cantidad = int(input("Cantidad a sacar: ").strip())
+    referencia = input("Referencia [opcional]: ").strip() or None
+
+    if cantidad <= 0 or cantidad > stock_disp:
+        raise ValueError(f"Cantidad inválida. Stock disponible: {stock_disp}.")
+
+    cur.execute(
+        "EXEC dbo.sp_RegistrarMovimiento ?, ?, 'SALIDA', ?, ?, ?, ?",
+        (int(prod.ProductoId), int(prod.AlmacenId), cantidad, float(prod.PrecioUnitario), referencia, "Salida desde consola"),
+    )
+    conn.commit()
+    print(f"Salida registrada: -{cantidad} unidades de [{prod.SKU}]. Stock restante: {stock_disp - cantidad}.")
+
+
+def eliminar_producto(conn: pyodbc.Connection) -> None:
+    listar_productos(conn)
+    prod_id = int(input("ID del producto a eliminar: ").strip())
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM dbo.Productos WHERE ProductoId = ?", (prod_id,))
+        conn.commit()
+        print(f"Filas eliminadas: {cur.rowcount}")
+    except pyodbc.IntegrityError:
+        conn.rollback()
+        print("No se puede eliminar: el producto tiene movimientos registrados.")
+
+
+def menu_principal() -> None:
+    try:
+        conn = obtener_conexion()
+    except Exception as exc:
+        print(f"Error conectando a {DB_HOST}:{DB_PORT} -> {exc}")
+        return
+
+    with conn:
+        while True:
+            print("\n==============================================")
+            print("  SISTEMA DE INVENTARIO (CONSOLA + PDF)")
+            print("==============================================")
+            print("1. Listar productos")
+            print("2. Registrar ENTRADA (llenar todo)")
+            print("3. Actualizar ENTRADA (por ID o SKU)")
+            print("4. Registrar SALIDA (elegir producto y sacar)")
+            print("5. Eliminar producto")
+            print("6. Generar Reporte PDF 01 (Inventario Actual)")
+            print("7. Generar Reporte PDF 02 (Kardex y Categorías)")
+            print("8. Generar AMBOS Reportes PDF")
+            print("0. Salir")
+            op = input("Seleccione una opción: ").strip()
+
+            try:
+                if op == "1":
+                    listar_productos(conn)
+                elif op == "2":
+                    registrar_entrada(conn)
+                elif op == "3":
+                    actualizar_entrada(conn)
+                elif op == "4":
+                    registrar_salida(conn)
+                elif op == "5":
+                    eliminar_producto(conn)
+                elif op == "6":
+                    print("PDF 1 generado en:\n", generar_reporte_inventario_pdf(conn))
+                elif op == "7":
+                    print("PDF 2 generado en:\n", generar_reporte_movimientos_pdf(conn))
+                elif op == "8":
+                    print("PDF 1 generado en:\n", generar_reporte_inventario_pdf(conn))
+                    print("PDF 2 generado en:\n", generar_reporte_movimientos_pdf(conn))
+                elif op == "0":
+                    break
+                else:
+                    print("Opción inválida.")
+            except Exception as exc:
+                conn.rollback()
+                print(f"Ocurrió un error: {exc}")
+
+
+if __name__ == "__main__":
+    menu_principal()</code></pre>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECCIÓN FINAL: SIMULACIÓN VISUAL DE LA UI EN CONSOLA -->
+    <section id="simulacion-ui-consola" class="mb-5" style="scroll-margin-top: 92px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <span class="badge rounded-pill text-bg-dark border border-info text-info mb-2">
+            <i class="fa-solid fa-terminal me-1"></i>Simulación UI • Consola Interactiva
+          </span>
+          <h3 class="fw-bold mb-1">Así se ve la UI de Consola en Ejecución (<code>app_consola.py</code>)</h3>
+          <p class="small mb-0" style="color: var(--text-muted);">
+            Simulación de una sesión real conectada a <code>TU IP:1433</code> (<code>ControlInventarioDB</code>): menú principal, registro de <strong>ENTRADA</strong> con corrección de <code>SKU</code> duplicado sin perder datos, registro de <strong>SALIDA</strong> descontando stock y generación de PDFs con fecha y hora.
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-4 overflow-hidden shadow-sm" style="border: 1px solid #1e293b; background: #090b10;">
+        <!-- Barra de ventana de terminal -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2" style="background: #111827; border-bottom: 1px solid #1e293b;">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded-circle d-inline-block" style="width: 11px; height: 11px; background: #ef4444;"></span>
+            <span class="rounded-circle d-inline-block" style="width: 11px; height: 11px; background: #f59e0b;"></span>
+            <span class="rounded-circle d-inline-block" style="width: 11px; height: 11px; background: #10b981;"></span>
+            <span class="small font-mono ms-2" style="color: #94a3b8;">PowerShell — python app_consola.py</span>
+          </div>
+          <span class="badge bg-info text-dark font-mono">TU IP:1433 • JUANCITO</span>
+        </div>
+
+        <!-- Salida simulada de consola -->
+        <div class="p-4 font-mono small" style="color: #e2e8f0; line-height: 1.55; overflow-x: auto; white-space: pre;">
+<span style="color: #38bdf8;">==============================================</span>
+<span style="color: #38bdf8; font-weight: bold;">  SISTEMA DE INVENTARIO (CONSOLA + PDF)</span>
+<span style="color: #38bdf8;">==============================================</span>
+1. Listar productos
+2. Registrar ENTRADA (llenar todo)
+3. Actualizar ENTRADA (por ID o SKU)
+4. Registrar SALIDA (elegir producto y sacar)
+5. Eliminar producto
+6. Generar Reporte PDF 01 (Inventario Actual)
+7. Generar Reporte PDF 02 (Kardex y Categorías)
+8. Generar AMBOS Reportes PDF
+0. Salir
+Seleccione una opción: <span style="color: #facc15; font-weight: bold;">2</span>
+
+<span style="color: #22d3ee;">[ENTRADA] Llena todos los datos:</span>
+SKU (ej. PRD-021): <span style="color: #facc15;">PRD-016</span>
+Nombre del producto: <span style="color: #facc15;">Laptop Lenovo LOQ i5</span>
+CategoriaId (1 al 8): <span style="color: #facc15;">2</span>
+AlmacenId (1 o 2) [Enter = 1]: <span style="color: #facc15;">1</span>
+Precio unitario: <span style="color: #facc15;">48000</span>
+Cantidad de ENTRADA: <span style="color: #facc15;">6</span>
+Stock mínimo [Enter = 5]: <span style="color: #facc15;">8</span>
+Referencia [opcional]: <span style="color: #facc15;">FAC-ENT-501</span>
+
+<span style="color: #fbbf24;">[AVISO] El SKU 'PRD-016' ya existe. Tus demás datos siguen intactos.</span>
+Escribe un SKU nuevo para este mismo producto: <span style="color: #34d399; font-weight: bold;">PRD-021</span>
+<span style="color: #34d399;">Entrada de 6 unidades registrada para 'PRD-021'.</span>
+
+Seleccione una opción: <span style="color: #facc15; font-weight: bold;">4</span>
+<span style="color: #f87171;">ID:21 | PRD-021 | Laptop Lenovo LOQ i5            | Cómputo          | $48000.00 | Stock:6</span>
+Elige el ID o SKU del producto a sacar: <span style="color: #facc15;">PRD-021</span>
+Producto: [PRD-021] Laptop Lenovo LOQ i5 | Stock disponible: 6
+Cantidad a sacar: <span style="color: #facc15;">2</span>
+Referencia [opcional]: <span style="color: #facc15;">SAL-501</span>
+<span style="color: #34d399;">Salida registrada: -2 unidades de [PRD-021]. Stock restante: 4.</span>
+
+Seleccione una opción: <span style="color: #facc15; font-weight: bold;">8</span>
+<span style="color: #38bdf8;">PDF 1 generado en:</span>
+C:\Users\User\Desktop\CRUD SQL PYTHON\Reporte_01_Inventario_Actual_20261204_154600.pdf
+<span style="color: #38bdf8;">PDF 2 generado en:</span>
+C:\Users\User\Desktop\CRUD SQL PYTHON\Reporte_02_Kardex_Movimientos_y_Categorias_20261204_154601.pdf
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 6: APLICACIÓN GRÁFICA EN TKINTER (app_tkinter.py)
+    ==================================================================== -->
+    <section id="sec-tkinter" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">06 • Interfaz Gráfica de Escritorio</span>
+        <h2 class="section-title h3 mt-1">Aplicación Gráfica Tkinter con Pestañas ENTRADA / SALIDA (<code>app_tkinter.py</code>)</h2>
+        <p style="color: var(--text-muted);">
+          Diseñada bajo principios claros de <strong>UI/UX</strong>: separa el flujo de <strong>ENTRADA</strong> (todos los campos + actualizar entrada por SKU/ID) de la pestaña <strong>SALIDA</strong> (selector de producto, lectura en tiempo real de stock disponible y cálculo en vivo de stock resultante), además de búsqueda instantánea y botones directos para exportar ambos reportes PDF.
+        </p>
+      </div>
+
+      <div class="code-wrapper">
+        <div class="code-toolbar-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="window-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+            </div>
+            <span class="font-mono fw-semibold text-warning small">app_tkinter.py</span>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-light" onclick="copiarCodigo('code-tkinter', this)">
+              <i class="fa-regular fa-copy me-1"></i>Copiar Código
+            </button>
+            <button type="button" class="btn btn-sm btn-warning fw-bold text-dark" onclick="descargarArchivo('code-tkinter', 'app_tkinter.py', 'text/x-python')">
+              <i class="fa-solid fa-download me-1"></i>Descargar app_tkinter.py
+            </button>
+          </div>
+        </div>
+        <div class="code-scroll">
+<pre class="line-numbers"><code id="code-tkinter" class="language-python">"""
+================================================================================
+MÓDULO      : app_tkinter.py
+AUTOR       : Ing. Juancito Peña Vizcaíno (@JuancitoDevV)
+DESCRIPCIÓN : Interfaz gráfica Tkinter/ttk con UI/UX separada por pestañas
+              (ENTRADA y SALIDA), vista previa de stock en salida, corrección
+              de SKU sin perder datos, actualización de entrada y 2 PDFs
+              versionados por fecha y hora.
+================================================================================
+"""
+
+import os
+from datetime import datetime
+import tkinter as tk
+from tkinter import ttk, messagebox
+import pyodbc
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph,
+    Spacer,
+    PageBreak,
+)
+
+DB_HOST = os.getenv("DB_HOST", "TU IP")
+DB_PORT = os.getenv("DB_PORT", "1433")
+DB_NAME = os.getenv("DB_NAME", "ControlInventarioDB")
+DB_USER = os.getenv("DB_USER", "JUANCITO")
+DB_PASS = os.getenv("DB_PASS", "123456")
+DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
+
+
+def obtener_conexion() -> pyodbc.Connection:
+    conn_str = (
+        f"DRIVER={{{DB_DRIVER}}};"
+        f"SERVER={DB_HOST},{DB_PORT};"
+        f"DATABASE={DB_NAME};"
+        f"UID={DB_USER};"
+        f"PWD={DB_PASS};"
+        "TrustServerCertificate=yes;"
+    )
+    return pyodbc.connect(conn_str, timeout=10)
+
+
+def construir_nombre_pdf(prefijo: str) -> str:
+    return f"{prefijo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+
+def exportar_pdf_inventario(salida_pdf: str | None = None) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf("Reporte_01_Inventario_Actual")
+    with obtener_conexion() as conn:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT SKU, Producto, Categoria, Almacen, StockActual, StockMinimo,
+                   PrecioUnitario, ValorTotalVenta, EstadoStock
+            FROM dbo.vw_ReporteInventarioActual
+            ORDER BY ProductoId
+        """)
+        filas = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "T1", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sub_style = ParagraphStyle(
+        "S1", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 01 — INVENTARIO ACTUAL Y VALORACIÓN", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 10),
+    ]
+
+    data = [
+        ["SKU", "Producto", "Categoría", "Almacén", "Stock", "Mín.", "Precio", "Valor Venta", "Estado"]
+    ]
+    total_stock = 0
+    total_valor = 0.0
+    for r in filas:
+        s_val = int(r.StockActual)
+        v_val = float(r.ValorTotalVenta)
+        total_stock += s_val
+        total_valor += v_val
+        data.append([
+            r.SKU, r.Producto[:34], r.Categoria[:18], r.Almacen[:20],
+            f"{s_val:,}", f"{int(r.StockMinimo):,}", f"${float(r.PrecioUnitario):,.2f}",
+            f"${v_val:,.2f}", r.EstadoStock,
+        ])
+    data.append(["TOTAL", "", "", "", f"{total_stock:,}", "", "", f"${total_valor:,.2f}", ""])
+
+    tabla = Table(
+        data,
+        repeatRows=1,
+        colWidths=[0.85 * inch, 2.50 * inch, 1.35 * inch, 1.50 * inch, 0.65 * inch, 0.55 * inch, 0.95 * inch, 1.10 * inch, 0.95 * inch],
+    )
+    tabla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E2E8F0")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (4, 1), (7, -1), "RIGHT"),
+        ("ALIGN", (8, 1), (8, -1), "CENTER"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(tabla)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def exportar_pdf_movimientos_categorias(salida_pdf: str | None = None) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf(
+        "Reporte_02_Kardex_Movimientos_y_Categorias"
+    )
+    with obtener_conexion() as conn:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT MovimientoId, FechaMovimiento, TipoMovimiento, SKU, Producto,
+                   Categoria, Cantidad, CostoUnitario, MontoTotal, Referencia
+            FROM dbo.vw_ReporteMovimientosDetalle
+            ORDER BY MovimientoId
+        """)
+        movs = cur.fetchall()
+
+        cur.execute("""
+            SELECT Categoria, TotalProductos, UnidadesEnStock, TotalEntradas, TotalSalidas, ValorInventario
+            FROM dbo.vw_ReporteResumenPorCategoria
+            ORDER BY CategoriaId
+        """)
+        cats = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "T2", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sec_style = ParagraphStyle(
+        "Sec2", parent=styles["Heading2"], fontSize=11, textColor=colors.HexColor("#0369A1")
+    )
+    sub_style = ParagraphStyle(
+        "S2", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 02 — KARDEX DE MOVIMIENTOS Y RESUMEN POR CATEGORÍA", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 8),
+        Paragraph("A) Movimientos de Entrada y Salida", sec_style),
+        Spacer(1, 4),
+    ]
+
+    mov_data = [
+        ["ID", "Fecha", "Tipo", "SKU", "Producto", "Categoría", "Cant.", "Costo", "Monto", "Ref."]
+    ]
+    total_monto = 0.0
+    for m in movs:
+        monto = float(m.MontoTotal)
+        total_monto += monto
+        f_str = (
+            m.FechaMovimiento.strftime("%Y-%m-%d %H:%M")
+            if hasattr(m.FechaMovimiento, "strftime")
+            else str(m.FechaMovimiento)[:16]
+        )
+        mov_data.append([
+            str(m.MovimientoId), f_str, m.TipoMovimiento, m.SKU,
+            m.Producto[:28], m.Categoria[:16], str(m.Cantidad),
+            f"${float(m.CostoUnitario):,.2f}", f"${monto:,.2f}", m.Referencia or "-",
+        ])
+    mov_data.append(["TOTAL", "", "", "", "", "", "", "", f"${total_monto:,.2f}", ""])
+
+    t_mov = Table(
+        mov_data,
+        repeatRows=1,
+        colWidths=[0.40 * inch, 1.25 * inch, 0.80 * inch, 0.75 * inch, 2.05 * inch, 1.20 * inch, 0.55 * inch, 0.90 * inch, 0.95 * inch, 0.80 * inch],
+    )
+    t_mov.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0369A1")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E0F2FE")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (6, 1), (8, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(t_mov)
+    elementos.append(PageBreak())
+
+    elementos.append(Paragraph("B) Resumen por Categoría", sec_style))
+    elementos.append(Spacer(1, 4))
+    cat_data = [
+        ["Categoría", "Productos", "Unidades Stock", "Total Entradas", "Total Salidas", "Valor Inventario"]
+    ]
+    for c in cats:
+        cat_data.append([
+            c.Categoria, str(c.TotalProductos), f"{int(c.UnidadesEnStock):,}",
+            f"{int(c.TotalEntradas):,}", f"{int(c.TotalSalidas):,}", f"${float(c.ValorInventario):,.2f}",
+        ])
+
+    t_cat = Table(
+        cat_data,
+        repeatRows=1,
+        colWidths=[2.3 * inch, 1.1 * inch, 1.3 * inch, 1.3 * inch, 1.3 * inch, 1.5 * inch],
+    )
+    t_cat.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(t_cat)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+class AppInventarioGUI(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title(f"Control de Inventario — {DB_HOST}:{DB_PORT} ({DB_NAME})")
+        self.geometry("1220x700")
+        self.minsize(1020, 620)
+
+        self.bg_main = "#090B10"
+        self.bg_card = "#111622"
+        self.bg_input = "#182032"
+        self.fg_text = "#F1F5F9"
+        self.fg_muted = "#94A3B8"
+        self.accent = "#00E5FF"
+        self.success = "#10B981"
+        self.danger = "#EF4444"
+        self.gold = "#F59E0B"
+
+        self.configure(bg=self.bg_main)
+        self.selected_id: int | None = None
+        self.cat_map: dict[str, int] = {}
+        self.alm_map: dict[str, int] = {}
+        self.prod_info: dict[str, dict] = {}
+
+        self._config_styles()
+        self._build_ui()
+        self._load_catalogs()
+        self._load_products()
+
+    def _config_styles(self) -> None:
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Main.TFrame", background=self.bg_main)
+        style.configure("Card.TFrame", background=self.bg_card)
+        style.configure("TNotebook", background=self.bg_card, borderwidth=0)
+        style.configure("TNotebook.Tab", background=self.bg_input, foreground=self.fg_muted, padding=(14, 7), font=("Segoe UI", 10, "bold"))
+        style.map("TNotebook.Tab", background=[("selected", self.bg_card)], foreground=[("selected", self.accent)])
+        style.configure("Title.TLabel", background=self.bg_main, foreground=self.fg_text, font=("Segoe UI", 17, "bold"))
+        style.configure("Sub.TLabel", background=self.bg_main, foreground=self.fg_muted, font=("Segoe UI", 9))
+        style.configure("Lbl.TLabel", background=self.bg_card, foreground=self.fg_text, font=("Segoe UI", 10, "bold"))
+        style.configure("Info.TLabel", background=self.bg_card, foreground=self.accent, font=("Segoe UI", 10, "bold"))
+        style.configure("TEntry", fieldbackground=self.bg_input, foreground=self.fg_text, insertcolor=self.accent, padding=5)
+        style.configure("TCombobox", fieldbackground=self.bg_input, background=self.bg_input, foreground=self.fg_text, padding=4)
+        style.configure("Cyan.TButton", background=self.accent, foreground="#05080F", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Green.TButton", background=self.success, foreground="#05080F", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Red.TButton", background=self.danger, foreground="#FFFFFF", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Gold.TButton", background=self.gold, foreground="#05080F", font=("Segoe UI", 9, "bold"), padding=(10, 6))
+        style.configure("Gray.TButton", background=self.bg_input, foreground=self.fg_text, font=("Segoe UI", 9), padding=(10, 6))
+        style.configure("Treeview", background=self.bg_card, foreground=self.fg_text, fieldbackground=self.bg_card, rowheight=27, font=("Segoe UI", 9))
+        style.configure("Treeview.Heading", background=self.bg_input, foreground=self.accent, font=("Segoe UI", 9, "bold"))
+        style.map("Treeview", background=[("selected", "#1E3A5F")])
+
+    def _build_ui(self) -> None:
+        top = ttk.Frame(self, style="Main.TFrame", padding=(18, 12, 18, 6))
+        top.pack(fill="x")
+
+        left_t = ttk.Frame(top, style="Main.TFrame")
+        left_t.pack(side="left")
+        ttk.Label(left_t, text="CONTROL DE INVENTARIO — ENTRADA & SALIDA", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(left_t, text=f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Usuario: {DB_USER}", style="Sub.TLabel").pack(anchor="w")
+
+        right_t = ttk.Frame(top, style="Main.TFrame")
+        right_t.pack(side="right")
+        ttk.Button(right_t, text="PDF 1: Inventario Actual", style="Gold.TButton", command=self._on_pdf_1).pack(side="left", padx=4)
+        ttk.Button(right_t, text="PDF 2: Kardex & Categorías", style="Gold.TButton", command=self._on_pdf_2).pack(side="left", padx=4)
+
+        main = ttk.Frame(self, style="Main.TFrame", padding=(18, 6, 18, 16))
+        main.pack(fill="both", expand=True)
+
+        notebook = ttk.Notebook(main, width=360)
+        notebook.pack(side="left", fill="y", padx=(0, 12))
+
+        tab_entrada = ttk.Frame(notebook, style="Card.TFrame", padding=14)
+        tab_salida = ttk.Frame(notebook, style="Card.TFrame", padding=14)
+        notebook.add(tab_entrada, text="  ENTRADA  ")
+        notebook.add(tab_salida, text="  SALIDA  ")
+
+        # --- Pestaña ENTRADA ---
+        self.ent_fields: dict[str, ttk.Entry | ttk.Combobox] = {}
+        for lbl, key in [
+            ("SKU / Código", "sku"),
+            ("Nombre del Producto", "nombre"),
+            ("Precio Unitario", "precio"),
+            ("Cantidad de Entrada", "cantidad"),
+            ("Stock Mínimo", "stock_min"),
+            ("Referencia [opcional]", "referencia"),
+        ]:
+            ttk.Label(tab_entrada, text=lbl, style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+            e = ttk.Entry(tab_entrada, width=30)
+            e.pack(fill="x", pady=(0, 4))
+            self.ent_fields[key] = e
+
+        ttk.Label(tab_entrada, text="Categoría", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        cb_c = ttk.Combobox(tab_entrada, state="readonly", width=28)
+        cb_c.pack(fill="x", pady=(0, 4))
+        self.ent_fields["categoria"] = cb_c
+
+        ttk.Label(tab_entrada, text="Almacén", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        cb_a = ttk.Combobox(tab_entrada, state="readonly", width=28)
+        cb_a.pack(fill="x", pady=(0, 8))
+        self.ent_fields["almacen"] = cb_a
+
+        b_ent = ttk.Frame(tab_entrada, style="Card.TFrame")
+        b_ent.pack(fill="x", pady=(4, 0))
+        ttk.Button(b_ent, text="Guardar Entrada", style="Cyan.TButton", command=self._guardar_entrada).grid(row=0, column=0, padx=(0, 4), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Act. Entrada (SKU/ID)", style="Green.TButton", command=self._actualizar_entrada).grid(row=0, column=1, padx=(4, 0), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Eliminar Prod.", style="Red.TButton", command=self._delete).grid(row=1, column=0, padx=(0, 4), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Limpiar", style="Gray.TButton", command=self._clear).grid(row=1, column=1, padx=(4, 0), pady=3, sticky="ew")
+        b_ent.columnconfigure(0, weight=1)
+        b_ent.columnconfigure(1, weight=1)
+
+        # --- Pestaña SALIDA ---
+        ttk.Label(tab_salida, text="1. Elige el Producto a Sacar", style="Lbl.TLabel").pack(anchor="w", pady=(4, 2))
+        self.cb_salida_prod = ttk.Combobox(tab_salida, state="readonly", width=30)
+        self.cb_salida_prod.pack(fill="x", pady=(0, 8))
+        self.cb_salida_prod.bind("<<ComboboxSelected>>", lambda _e: self._actualizar_preview_salida())
+
+        self.lbl_stock_disp = ttk.Label(tab_salida, text="Stock disponible: -", style="Info.TLabel")
+        self.lbl_stock_disp.pack(anchor="w", pady=(2, 4))
+
+        ttk.Label(tab_salida, text="2. ¿Cuánto vas a sacar? (Cantidad)", style="Lbl.TLabel").pack(anchor="w", pady=(4, 2))
+        self.ent_salida_cant = ttk.Entry(tab_salida, width=30)
+        self.ent_salida_cant.pack(fill="x", pady=(0, 6))
+        self.ent_salida_cant.bind("<KeyRelease>", lambda _e: self._actualizar_preview_salida())
+
+        self.lbl_stock_rest = ttk.Label(tab_salida, text="Stock resultante: -", style="Lbl.TLabel")
+        self.lbl_stock_rest.pack(anchor="w", pady=(2, 8))
+
+        ttk.Label(tab_salida, text="Referencia [opcional]", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        self.ent_salida_ref = ttk.Entry(tab_salida, width=30)
+        self.ent_salida_ref.pack(fill="x", pady=(0, 12))
+
+        ttk.Button(tab_salida, text="Confirmar Salida", style="Red.TButton", command=self._guardar_salida).pack(fill="x", pady=4)
+
+        # Panel derecho: Buscador y tabla
+        right = ttk.Frame(main, style="Card.TFrame", padding=14)
+        right.pack(side="right", fill="both", expand=True)
+
+        bar = ttk.Frame(right, style="Card.TFrame")
+        bar.pack(fill="x", pady=(0, 8))
+        ttk.Label(bar, text="Buscar:", style="Lbl.TLabel").pack(side="left", padx=(0, 6))
+        self.q_var = tk.StringVar()
+        self.q_var.trace_add("write", lambda *_: self._load_products())
+        ttk.Entry(bar, textvariable=self.q_var, width=30).pack(side="left")
+        ttk.Button(bar, text="Refrescar", style="Gray.TButton", command=self._load_products).pack(side="right")
+
+        cols = ("id", "sku", "nombre", "categoria", "almacen", "precio", "stock", "min")
+        self.tree = ttk.Treeview(right, columns=cols, show="headings")
+        cfg = {
+            "id": ("ID", 45, "center"),
+            "sku": ("SKU", 80, "center"),
+            "nombre": ("Producto", 230, "w"),
+            "categoria": ("Categoría", 130, "w"),
+            "almacen": ("Almacén", 130, "w"),
+            "precio": ("Precio", 90, "e"),
+            "stock": ("Stock", 65, "e"),
+            "min": ("Mín.", 55, "e"),
+        }
+        for c, (t, w, a) in cfg.items():
+            self.tree.heading(c, text=t)
+            self.tree.column(c, width=w, anchor=a)
+
+        sb = ttk.Scrollbar(right, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    def _load_catalogs(self) -> None:
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT CategoriaId, Nombre FROM dbo.Categorias WHERE Activa = 1 ORDER BY Nombre")
+                cats = cur.fetchall()
+                self.cat_map = {r.Nombre: r.CategoriaId for r in cats}
+                self.ent_fields["categoria"]["values"] = list(self.cat_map.keys())
+                if cats:
+                    self.ent_fields["categoria"].current(0)
+
+                cur.execute("SELECT AlmacenId, Nombre FROM dbo.Almacenes WHERE Activo = 1 ORDER BY Nombre")
+                alms = cur.fetchall()
+                self.alm_map = {r.Nombre: r.AlmacenId for r in alms}
+                self.ent_fields["almacen"]["values"] = list(self.alm_map.keys())
+                if alms:
+                    self.ent_fields["almacen"].current(0)
+        except Exception as exc:
+            messagebox.showerror("Error de conexión", str(exc))
+
+    def _load_products(self) -> None:
+        pat = f"%{self.q_var.get().strip()}%"
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("""
+                    SELECT p.ProductoId, p.SKU, p.Nombre, c.Nombre AS Categoria,
+                           a.Nombre AS Almacen, p.PrecioUnitario, p.StockActual, p.StockMinimo
+                    FROM dbo.Productos p
+                    INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+                    INNER JOIN dbo.Almacenes a  ON p.AlmacenId = a.AlmacenId
+                    WHERE p.SKU LIKE ? OR p.Nombre LIKE ? OR c.Nombre LIKE ?
+                    ORDER BY p.ProductoId
+                """, (pat, pat, pat))
+                rows = cur.fetchall()
+
+                cur.execute("SELECT ProductoId, SKU, Nombre, StockActual FROM dbo.Productos WHERE Activo = 1 ORDER BY SKU")
+                todos = cur.fetchall()
+
+            self.prod_info = {}
+            opciones_salida = []
+            for r in todos:
+                etiqueta = f"[{r.SKU}] {r.Nombre}"
+                opciones_salida.append(etiqueta)
+                self.prod_info[etiqueta] = {"id": int(r.ProductoId), "stock": int(r.StockActual)}
+
+            self.cb_salida_prod["values"] = opciones_salida
+            if opciones_salida and not self.cb_salida_prod.get():
+                self.cb_salida_prod.current(0)
+            self._actualizar_preview_salida()
+
+            for item in self.tree.get_children():
+                self.tree.delete(item)
+            for r in rows:
+                self.tree.insert(
+                    "",
+                    "end",
+                    values=(
+                        r.ProductoId, r.SKU, r.Nombre, r.Categoria, r.Almacen,
+                        f"{float(r.PrecioUnitario):,.2f}", r.StockActual, r.StockMinimo,
+                    ),
+                )
+        except Exception as exc:
+            messagebox.showerror("Error al cargar", str(exc))
+
+    def _actualizar_preview_salida(self) -> None:
+        etiqueta = self.cb_salida_prod.get()
+        info = self.prod_info.get(etiqueta)
+        if not info:
+            self.lbl_stock_disp.config(text="Stock disponible: -")
+            self.lbl_stock_rest.config(text="Stock resultante: -")
+            return
+        disp = info["stock"]
+        self.lbl_stock_disp.config(text=f"Stock disponible: {disp}")
+        try:
+            cant = int(self.ent_salida_cant.get().strip())
+            self.lbl_stock_rest.config(text=f"Stock resultante: {disp - cant}")
+        except ValueError:
+            self.lbl_stock_rest.config(text=f"Stock resultante: {disp}")
+
+    def _on_select(self, _evt: object) -> None:
+        sel = self.tree.selection()
+        if not sel:
+            return
+        v = self.tree.item(sel[0], "values")
+        self.selected_id = int(v[0])
+
+        self.ent_fields["sku"].delete(0, "end")
+        self.ent_fields["sku"].insert(0, v[1])
+        self.ent_fields["nombre"].delete(0, "end")
+        self.ent_fields["nombre"].insert(0, v[2])
+        self.ent_fields["categoria"].set(v[3])
+        self.ent_fields["almacen"].set(v[4])
+        self.ent_fields["precio"].delete(0, "end")
+        self.ent_fields["precio"].insert(0, str(v[5]).replace(",", ""))
+        self.ent_fields["cantidad"].delete(0, "end")
+        self.ent_fields["cantidad"].insert(0, "1")
+        self.ent_fields["stock_min"].delete(0, "end")
+        self.ent_fields["stock_min"].insert(0, str(v[7]))
+
+        etiqueta = f"[{v[1]}] {v[2]}"
+        if etiqueta in self.prod_info:
+            self.cb_salida_prod.set(etiqueta)
+            self._actualizar_preview_salida()
+
+    def _clear(self) -> None:
+        self.selected_id = None
+        for w in self.ent_fields.values():
+            if isinstance(w, ttk.Entry):
+                w.delete(0, "end")
+            elif isinstance(w, ttk.Combobox) and w["values"]:
+                w.current(0)
+        self.ent_salida_cant.delete(0, "end")
+        self.ent_salida_ref.delete(0, "end")
+        self.tree.selection_remove(self.tree.selection())
+        self._actualizar_preview_salida()
+
+    def _guardar_entrada(self) -> None:
+        try:
+            sku = self.ent_fields["sku"].get().strip().upper()
+            nombre = self.ent_fields["nombre"].get().strip()
+            cat_id = self.cat_map[self.ent_fields["categoria"].get().strip()]
+            alm_id = self.alm_map[self.ent_fields["almacen"].get().strip()]
+            precio = float(self.ent_fields["precio"].get().strip())
+            cantidad = int(self.ent_fields["cantidad"].get().strip())
+            smin = int(self.ent_fields["stock_min"].get().strip() or "5")
+            ref = self.ent_fields["referencia"].get().strip() or None
+
+            if not sku or not nombre or precio < 0 or cantidad <= 0 or smin < 0:
+                messagebox.showwarning("Validación", "Completa todos los campos y asegúrate que la cantidad sea mayor que 0.")
+                return
+
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                row = cur.fetchone()
+                if row:
+                    prod_id = int(row.ProductoId)
+                    cur.execute("""
+                        UPDATE dbo.Productos
+                        SET Nombre = ?, CategoriaId = ?, AlmacenId = ?, PrecioUnitario = ?,
+                            StockMinimo = ?, StockActual = StockActual + ?
+                        WHERE ProductoId = ?
+                    """, (nombre, cat_id, alm_id, precio, smin, cantidad, prod_id))
+                else:
+                    cur.execute("""
+                        INSERT INTO dbo.Productos (
+                            SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, (sku, nombre, cat_id, alm_id, precio, cantidad, smin))
+                    cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                    prod_id = int(cur.fetchone().ProductoId)
+
+                cur.execute("""
+                    INSERT INTO dbo.MovimientosInventario (
+                        ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+                    )
+                    VALUES (?, ?, 'ENTRADA', ?, ?, ?, ?)
+                """, (prod_id, alm_id, cantidad, precio, ref, "Entrada desde Tkinter"))
+                conn.commit()
+
+            messagebox.showinfo("Entrada Guardada", f"Entrada de {cantidad} unidades registrada para '{sku}'.")
+            self._clear()
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "Precio, cantidad y stock mínimo deben ser numéricos.")
+        except pyodbc.IntegrityError as exc:
+            if "UQ_Productos_SKU" in str(exc) or "2627" in str(exc):
+                entry_sku = self.ent_fields["sku"]
+                messagebox.showwarning(
+                    "SKU duplicado",
+                    "Ese SKU ya existe. Tus demás datos siguen llenos: cambia solo el SKU y pulsa Guardar Entrada.",
+                )
+                entry_sku.focus_set()
+                entry_sku.select_range(0, "end")
+            else:
+                messagebox.showerror("Error de integridad", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _actualizar_entrada(self) -> None:
+        codigo = self.ent_fields["sku"].get().strip().upper()
+        if not codigo:
+            messagebox.showwarning("Código requerido", "Escribe o selecciona el SKU o ID de la entrada a actualizar.")
+            return
+        try:
+            nueva_cant = int(self.ent_fields["cantidad"].get().strip())
+            nuevo_costo = float(self.ent_fields["precio"].get().strip())
+            nueva_ref = self.ent_fields["referencia"].get().strip() or None
+            if nueva_cant <= 0 or nuevo_costo < 0:
+                messagebox.showwarning("Validación", "Cantidad debe ser > 0 y costo >= 0.")
+                return
+
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                if codigo.isdigit():
+                    cur.execute("""
+                        SELECT MovimientoId, ProductoId, Cantidad
+                        FROM dbo.MovimientosInventario
+                        WHERE MovimientoId = ? AND TipoMovimiento = 'ENTRADA'
+                    """, (int(codigo),))
+                else:
+                    cur.execute("""
+                        SELECT TOP 1 m.MovimientoId, m.ProductoId, m.Cantidad
+                        FROM dbo.MovimientosInventario m
+                        INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+                        WHERE p.SKU = ? AND m.TipoMovimiento = 'ENTRADA'
+                        ORDER BY m.MovimientoId DESC
+                    """, (codigo,))
+
+                mov = cur.fetchone()
+                if not mov:
+                    messagebox.showwarning("No encontrado", f"No hay entrada para '{codigo}'.")
+                    return
+
+                mov_id = int(mov.MovimientoId)
+                prod_id = int(mov.ProductoId)
+                diff = nueva_cant - int(mov.Cantidad)
+
+                cur.execute("""
+                    UPDATE dbo.MovimientosInventario
+                    SET Cantidad = ?, CostoUnitario = ?, Referencia = ?
+                    WHERE MovimientoId = ?
+                """, (nueva_cant, nuevo_costo, nueva_ref, mov_id))
+                cur.execute("""
+                    UPDATE dbo.Productos
+                    SET StockActual = StockActual + ?
+                    WHERE ProductoId = ?
+                """, (diff, prod_id))
+                conn.commit()
+
+            messagebox.showinfo("Entrada Actualizada", f"Entrada #{mov_id} actualizada (ajuste de stock: {diff:+d}).")
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "Cantidad y costo deben ser numéricos.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _guardar_salida(self) -> None:
+        etiqueta = self.cb_salida_prod.get()
+        info = self.prod_info.get(etiqueta)
+        if not info:
+            messagebox.showwarning("Selección", "Elige un producto para sacar.")
+            return
+        try:
+            cantidad = int(self.ent_salida_cant.get().strip())
+            if cantidad <= 0:
+                messagebox.showwarning("Validación", "Indica una cantidad mayor que 0 para sacar.")
+                return
+            if cantidad > info["stock"]:
+                messagebox.showwarning("Stock insuficiente", f"Disponible: {info['stock']} | Solicitado: {cantidad}")
+                return
+
+            ref = self.ent_salida_ref.get().strip() or None
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT AlmacenId, PrecioUnitario FROM dbo.Productos WHERE ProductoId = ?", (info["id"],))
+                p = cur.fetchone()
+                cur.execute(
+                    "EXEC dbo.sp_RegistrarMovimiento ?, ?, 'SALIDA', ?, ?, ?, ?",
+                    (info["id"], int(p.AlmacenId), cantidad, float(p.PrecioUnitario), ref, "Salida desde Tkinter"),
+                )
+                conn.commit()
+
+            messagebox.showinfo("Salida Confirmada", f"Se sacaron {cantidad} unidades de {etiqueta}.")
+            self.ent_salida_cant.delete(0, "end")
+            self.ent_salida_ref.delete(0, "end")
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "La cantidad a sacar debe ser un número entero.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _delete(self) -> None:
+        if self.selected_id is None:
+            messagebox.showwarning("Aviso", "Selecciona un producto en la tabla.")
+            return
+        if not messagebox.askyesno("Confirmar", "¿Eliminar producto seleccionado?"):
+            return
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("DELETE FROM dbo.Productos WHERE ProductoId = ?", (self.selected_id,))
+                conn.commit()
+            messagebox.showinfo("Listo", "Producto eliminado.")
+            self._clear()
+            self._load_products()
+        except pyodbc.IntegrityError:
+            messagebox.showerror("Error", "El producto tiene movimientos registrados y no puede borrarse.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _on_pdf_1(self) -> None:
+        try:
+            messagebox.showinfo("PDF Generado", f"Reporte 01 guardado en:\n{exportar_pdf_inventario()}")
+        except Exception as exc:
+            messagebox.showerror("Error PDF 1", str(exc))
+
+    def _on_pdf_2(self) -> None:
+        try:
+            messagebox.showinfo("PDF Generado", f"Reporte 02 guardado en:\n{exportar_pdf_movimientos_categorias()}")
+        except Exception as exc:
+            messagebox.showerror("Error PDF 2", str(exc))
+
+
+if __name__ == "__main__":
+    AppInventarioGUI().mainloop()</code></pre>
+        </div>
+      </div>
+    </section>
+
+
+<!-- SECCIÓN FINAL: SIMULACIÓN VISUAL DE LA UI GRÁFICA EN TKINTER -->
+    <section id="simulacion-ui-tkinter" class="mb-5" style="scroll-margin-top: 92px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <span class="badge rounded-pill text-bg-info text-dark fw-bold mb-2">
+            <i class="fa-solid fa-window-restore me-1"></i>Simulación UI • Escritorio Tkinter
+          </span>
+          <h3 class="fw-bold mb-1">Así se ve la UI Gráfica en Tkinter (<code>app_tkinter.py</code>)</h3>
+          <p class="small mb-0" style="color: var(--text-muted);">
+            Maqueta visual fiel a la ventana oscura de <strong>Tkinter/ttk</strong>: barra superior con exportación de los 2 PDFs con fecha y hora, pestañas separadas de <strong>ENTRADA</strong> y <strong>SALIDA</strong>, buscador en vivo y tabla <code>Treeview</code> conectada a <code>ControlInventarioDB</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Ventana simulada de Tkinter -->
+      <div class="rounded-4 overflow-hidden shadow-lg" style="border: 1px solid #1e293b; background: #090b10; color: #f1f5f9;">
+        <!-- Barra de título del sistema operativo -->
+        <div class="d-flex justify-content-between align-items-center px-3 py-2" style="background: #161c2c; border-bottom: 1px solid #243049;">
+          <div class="d-flex align-items-center gap-2 small font-mono">
+            <i class="fa-brands fa-python text-warning"></i>
+            <span>Control de Inventario — TU IP:1433 (ControlInventarioDB)</span>
+          </div>
+          <div class="d-flex align-items-center gap-2 small font-mono" style="color: #94a3b8;">
+            <span>—</span><span>□</span><span class="text-danger">✕</span>
+          </div>
+        </div>
+
+        <!-- Encabezado superior de la app + botones PDF -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center px-4 py-3 gap-2" style="border-bottom: 1px solid #1a2234;">
+          <div>
+            <div class="fw-bold fs-5" style="letter-spacing: 0.3px;">CONTROL DE INVENTARIO — ENTRADA &amp; SALIDA</div>
+            <div class="small font-mono" style="color: #94a3b8;">Servidor: TU IP:1433 | BD: ControlInventarioDB | Usuario: JUANCITO</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="btn btn-sm fw-bold" style="background: #f59e0b; color: #05080f; cursor: default;">
+              <i class="fa-solid fa-file-pdf me-1"></i>PDF 1: Inventario Actual
+            </span>
+            <span class="btn btn-sm fw-bold" style="background: #f59e0b; color: #05080f; cursor: default;">
+              <i class="fa-solid fa-file-pdf me-1"></i>PDF 2: Kardex &amp; Categorías
+            </span>
+          </div>
+        </div>
+
+        <!-- Cuerpo de la ventana Tkinter: Panel Izquierdo (Pestañas) + Panel Derecho (Tabla) -->
+        <div class="row g-0">
+          <!-- Panel Izquierdo: Notebook ENTRADA / SALIDA -->
+          <div class="col-lg-4 p-3" style="border-right: 1px solid #1a2234;">
+            <div class="p-3 rounded-3 h-100" style="background: #111622; border: 1px solid #1e293b;">
+              <!-- Pestañas -->
+              <div class="d-flex gap-1 mb-3">
+                <div class="px-3 py-1 rounded-top small fw-bold" style="background: #111622; color: #00e5ff; border-top: 2px solid #00e5ff;">
+                  ENTRADA
+                </div>
+                <div class="px-3 py-1 rounded-top small fw-bold" style="background: #182032; color: #94a3b8;">
+                  SALIDA
+                </div>
+              </div>
+
+              <!-- Campos simulados -->
+              <div class="mb-2">
+                <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">SKU / Código</label>
+                <div class="px-2 py-1 rounded small font-mono" style="background: #182032; color: #00e5ff; border: 1px solid #00e5ff;">PRD-021</div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Nombre del Producto</label>
+                <div class="px-2 py-1 rounded small" style="background: #182032; color: #f1f5f9;">Laptop Lenovo LOQ i5</div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Precio Unitario</label>
+                  <div class="px-2 py-1 rounded small font-mono" style="background: #182032; color: #f1f5f9;">48000.00</div>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Cantidad Entrada</label>
+                  <div class="px-2 py-1 rounded small font-mono" style="background: #182032; color: #34d399;">6</div>
+                </div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Stock Mínimo</label>
+                  <div class="px-2 py-1 rounded small font-mono" style="background: #182032; color: #f1f5f9;">8</div>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Referencia</label>
+                  <div class="px-2 py-1 rounded small font-mono" style="background: #182032; color: #94a3b8;">FAC-ENT-501</div>
+                </div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Categoría</label>
+                  <div class="px-2 py-1 rounded small" style="background: #182032; color: #f1f5f9;">Cómputo ▾</div>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold mb-1" style="color: #f1f5f9;">Almacén</label>
+                  <div class="px-2 py-1 rounded small" style="background: #182032; color: #f1f5f9;">Almacén Principal ▾</div>
+                </div>
+              </div>
+
+              <!-- Botones CRUD -->
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="text-center py-2 rounded small fw-bold" style="background: #00e5ff; color: #05080f;">Guardar Entrada</div>
+                </div>
+                <div class="col-6">
+                  <div class="text-center py-2 rounded small fw-bold" style="background: #10b981; color: #05080f;">Act. Entrada</div>
+                </div>
+                <div class="col-6">
+                  <div class="text-center py-2 rounded small fw-bold" style="background: #ef4444; color: #ffffff;">Eliminar Prod.</div>
+                </div>
+                <div class="col-6">
+                  <div class="text-center py-2 rounded small fw-bold" style="background: #182032; color: #f1f5f9;">Limpiar</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Derecho: Buscador + Treeview -->
+          <div class="col-lg-8 p-3">
+            <div class="p-3 rounded-3 h-100" style="background: #111622; border: 1px solid #1e293b;">
+              <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="small fw-bold">Buscar:</span>
+                  <span class="px-3 py-1 rounded small" style="background: #182032; color: #94a3b8; min-width: 180px;">PRD-021...</span>
+                </div>
+                <span class="px-3 py-1 rounded small" style="background: #182032; color: #f1f5f9;">Refrescar</span>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-sm mb-0 small font-mono" style="color: #f1f5f9; border-color: #1e293b;">
+                  <thead>
+                    <tr style="background: #182032; color: #00e5ff;">
+                      <th>ID</th>
+                      <th>SKU</th>
+                      <th>Producto</th>
+                      <th>Categoría</th>
+                      <th>Almacén</th>
+                      <th class="text-end">Precio</th>
+                      <th class="text-end">Stock</th>
+                      <th class="text-end">Mín.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td>PRD-001</td>
+                      <td>Teclado Mecánico Inalámbrico</td>
+                      <td>Cómputo</td>
+                      <td>Almacén Principal</td>
+                      <td class="text-end">4,450.00</td>
+                      <td class="text-end">50</td>
+                      <td class="text-end">10</td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td>PRD-002</td>
+                      <td>Mouse Óptico Ergonómico</td>
+                      <td>Cómputo</td>
+                      <td>Almacén Principal</td>
+                      <td class="text-end">1,450.00</td>
+                      <td class="text-end">42</td>
+                      <td class="text-end">10</td>
+                    </tr>
+                    <tr style="background: #1e3a5f;">
+                      <td>21</td>
+                      <td style="color: #00e5ff; font-weight: bold;">PRD-021</td>
+                      <td class="fw-bold">Laptop Lenovo LOQ i5</td>
+                      <td>Cómputo</td>
+                      <td>Almacén Principal</td>
+                      <td class="text-end">48,000.00</td>
+                      <td class="text-end" style="color: #34d399; font-weight: bold;">4</td>
+                      <td class="text-end">8</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ===================================================================
+         SECCIÓN 7: REPORTES PDF, CHECKLIST Y DESCARGA GLOBAL
+    ==================================================================== -->
+    <section id="sec-reportes" class="manual-section searchable-section">
+      <div class="mb-4">
+        <span class="section-kicker">07 • Auditoría &amp; Verificación</span>
+        <h2 class="section-title h3 mt-1">Reportes PDF Versionados y Checklist Final</h2>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="card-pro p-4 h-100">
+            <h5 class="fw-bold text-info"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Reporte 01: Inventario Actual</h5>
+            <p class="small" style="color: var(--text-muted);">
+              Consulta <code>dbo.vw_ReporteInventarioActual</code> y exporta SKU, Producto, Categoría, Almacén, Stock actual, Stock mínimo, Precio unitario, Valor total de venta y semáforo de estado (<code>NORMAL</code>, <code>BAJO STOCK</code>, <code>SIN STOCK</code>).
+            </p>
+            <code class="small text-warning">Reporte_01_Inventario_Actual_YYYYMMDD_HHMMSS.pdf</code>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card-pro p-4 h-100">
+            <h5 class="fw-bold text-warning"><i class="fa-solid fa-file-lines me-2"></i>Reporte 02: Kardex &amp; Categorías</h5>
+            <p class="small" style="color: var(--text-muted);">
+              Documento de dos páginas que combina el historial cronológico de todas las entradas/salidas (<code>vw_ReporteMovimientosDetalle</code>) y el resumen consolidado por categoría (<code>vw_ReporteResumenPorCategoria</code>).
+            </p>
+            <code class="small text-warning">Reporte_02_Kardex_Movimientos_y_Categorias_YYYYMMDD_HHMMSS.pdf</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-pro p-4">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-8">
+            <h5 class="fw-bold mb-2">✅ Checklist de Verificación Rápida</h5>
+            <div class="row small" style="color: var(--text-muted);">
+              <div class="col-sm-6">
+                <p class="mb-1"><i class="fa-solid fa-check text-success me-2"></i>SQL Server escuchando en <code>1R=TU IP,1433</code></p>
+                <p class="mb-1"><i class="fa-solid fa-check text-success me-2"></i>Script <code>ControlInventarioDB.sql</code> ejecutado en SSMS</p>
+                <p class="mb-0"><i class="fa-solid fa-check text-success me-2"></i>Usuario <code>JUANCITO</code> con clave <code>123456</code> activo</p>
+              </div>
+              <div class="col-sm-6">
+                <p class="mb-1"><i class="fa-solid fa-check text-success me-2"></i><code>pip install pyodbc reportlab</code> ejecutado sin errores</p>
+                <p class="mb-1"><i class="fa-solid fa-check text-success me-2"></i><code>python app_consola.py</code> operativo</p>
+                <p class="mb-0"><i class="fa-solid fa-check text-success me-2"></i><code>python app_tkinter.py</code> operativo</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4 text-lg-end">
+            <button type="button" onclick="descargarPaqueteCompletoTxt()" class="btn btn-info btn-lg fw-bold w-100">
+              <i class="fa-solid fa-box-archive me-2"></i>Descargar Todo en un Solo TXT
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECCIÓN FINAL: CONCLUSIÓN Y HOJA DE RUTA DE APRENDIZAJE -->
+    <section id="conclusion-siguientes-pasos" class="mb-5" style="scroll-margin-top: 92px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <span class="badge rounded-pill text-bg-success text-dark fw-bold mb-2">
+            <i class="fa-solid fa-flag-checkered me-1"></i>Cierre del Manual &amp; Evolución Continua
+          </span>
+          <h3 class="fw-bold mb-1">Conclusión y Lo Que Sigue: Afianza, Mejora e Indaga</h3>
+          <p class="small mb-0" style="color: var(--text-muted);">
+            Has construido una arquitectura completa de extremo a extremo: base de datos relacional normalizada en <strong>SQL Server</strong>, lógica transaccional protegida, dos interfaces en <strong>Python</strong> (Consola y Tkinter) y reportes ejecutivos en <strong>PDF</strong> versionados por fecha y hora.
+          </p>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Síntesis / Conclusión Técnica -->
+      <div class="p-4 rounded-4 mb-4 shadow-sm" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-cyan);">
+        <div class="d-flex align-items-start gap-3">
+          <div class="fs-3" style="color: var(--accent-cyan);">
+            <i class="fa-solid fa-award"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-2">¿Qué has logrado dominar en este proyecto?</h5>
+            <p class="small mb-2" style="color: var(--text-muted); line-height: 1.65;">
+              Más allá de escribir consultas sueltas, integraste reglas de negocio reales: integridad referencial entre <strong>4 tablas</strong> (<code>Categorias</code>, <code>Almacenes</code>, <code>Productos</code> y <code>MovimientosInventario</code>), actualización atómica de existencias mediante procedimientos almacenados con manejo de transacciones (<code>BEGIN TRANSACTION</code> / <code>ROLLBACK</code>), validación preventiva de duplicados sin pérdida de datos en el formulario y generación automatizada de documentos PDF con <strong>ReportLab</strong> conectada por red local (<code>192.168.2.22,1433</code>).
+            </p>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              <span class="badge bg-dark border border-secondary text-light"><i class="fa-solid fa-database text-info me-1"></i>Modelado Relacional 3FN</span>
+              <span class="badge bg-dark border border-secondary text-light"><i class="fa-solid fa-shield-halved text-warning me-1"></i>Transacciones ACID &amp; Seguridad</span>
+              <span class="badge bg-dark border border-secondary text-light"><i class="fa-brands fa-python text-success me-1"></i>CRUD Dual (CLI + GUI)</span>
+              <span class="badge bg-dark border border-secondary text-light"><i class="fa-solid fa-file-pdf text-danger me-1"></i>Reportes PDF Trazables</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Pilares para Seguir Aprendiendo y Escalando -->
+      <div class="row g-3 mb-4">
+        <!-- Pilar 1: Afianzar -->
+        <div class="col-md-6 col-lg-3">
+          <div class="p-4 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="badge bg-info text-dark fw-bold">1. Afianzar</span>
+              <i class="fa-solid fa-dumbbell fs-5 text-info"></i>
+            </div>
+            <h6 class="fw-bold mb-2">Retos Prácticos sobre este Código</h6>
+            <ul class="small ps-3 mb-0" style="color: var(--text-muted); line-height: 1.6;">
+              <li>Agrega un filtro de <strong>alerta visual en rojo</strong> en el <code>Treeview</code> de Tkinter cuando <code>StockActual &lt;= StockMinimo</code>.</li>
+              <li>Crea un procedimiento <code>sp_TransferirEntreAlmacenes</code> que saque de <code>ALM-01</code> y entre a <code>ALM-02</code> en una sola transacción.</li>
+              <li>Añade exportación directa a <strong>Excel (.xlsx)</strong> con <code>openpyxl</code> junto a los botones de PDF.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pilar 2: Mejorar -->
+        <div class="col-md-6 col-lg-3">
+          <div class="p-4 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="badge bg-warning text-dark fw-bold">2. Mejorar</span>
+              <i class="fa-solid fa-layer-group fs-5 text-warning"></i>
+            </div>
+            <h6 class="fw-bold mb-2">Arquitectura Limpia y Seguridad</h6>
+            <ul class="small ps-3 mb-0" style="color: var(--text-muted); line-height: 1.6;">
+              <li>Separa el proyecto en capas: <code>database.py</code> (conexión), <code>repository.py</code> (SQL) y <code>ui_tkinter.py</code> (vista).</li>
+              <li>Mueve credenciales a un archivo <code>.env</code> con <code>python-dotenv</code> para nunca exponer claves en el código fuente.</li>
+              <li>Implementa una tabla <code>dbo.Usuarios</code> con contraseñas cifradas (<code>SHA-256</code> / <code>bcrypt</code>) y roles (Admin / Operador).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pilar 3: Indagar -->
+        <div class="col-md-6 col-lg-3">
+          <div class="p-4 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="badge bg-primary fw-bold">3. Indagar</span>
+              <i class="fa-solid fa-magnifying-glass-chart fs-5 text-primary"></i>
+            </div>
+            <h6 class="fw-bold mb-2">SQL Avanzado y Analítica BI</h6>
+            <ul class="small ps-3 mb-0" style="color: var(--text-muted); line-height: 1.6;">
+              <li>Explora <strong>Triggers (<code>AFTER INSERT, UPDATE</code>)</strong> en SQL Server para auditar quién modificó precios o cantidades.</li>
+              <li>Conecta <strong>Power BI Desktop</strong> directamente a las vistas <code>vw_ReporteInventarioActual</code> y <code>vw_ReporteMovimientosDetalle</code>.</li>
+              <li>Investiga <strong>SQLAlchemy</strong> como ORM profesional para gestionar modelos y sesiones en Python.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pilar 4: Escalar -->
+        <div class="col-md-6 col-lg-3">
+          <div class="p-4 rounded-4 h-100" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="badge bg-success text-dark fw-bold">4. Siguiente Nivel</span>
+              <i class="fa-solid fa-rocket fs-5 text-success"></i>
+            </div>
+            <h6 class="fw-bold mb-2">De Escritorio a Web y APIs</h6>
+            <ul class="small ps-3 mb-0" style="color: var(--text-muted); line-height: 1.6;">
+              <li>Expón este mismo inventario como una <strong>API REST con FastAPI</strong> reutilizando tus procedimientos almacenados.</li>
+              <li>Crea un dashboard web interactivo con <strong>Streamlit</strong> o <strong>React + Bootstrap</strong> consumiendo esa API.</li>
+              <li>Integra lectura de <strong>códigos de barras / QR</strong> desde cámara web o escáner USB para entradas y salidas instantáneas.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cierre motivacional y acción rápida -->
+      <div class="p-3 rounded-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(90deg, rgba(14,165,233,0.12), rgba(16,185,129,0.12)); border: 1px solid var(--border-subtle);">
+        <div class="small">
+          <i class="fa-solid fa-lightbulb text-warning me-2"></i>
+          <strong>Consejo de ingeniería:</strong> La mejor forma de dominar bases de datos y desarrollo es romper, depurar y extender un sistema funcional. Empieza hoy agregando un nuevo campo o reporte y observa cómo viaja el dato desde la interfaz hasta SQL Server.
+        </div>
+        <a href="#top" class="btn btn-sm btn-outline-info fw-semibold">
+          <i class="fa-solid fa-arrow-up me-1"></i>Volver al Inicio del Manual
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       FOOTER PROFESIONAL
+  ====================================================================== -->
+  <footer class="py-4 mt-5" style="background-color: var(--bg-surface); border-top: 1px solid var(--border-subtle);">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small" style="color: var(--text-muted);">
+      <div>
+        <strong style="color: var(--text-main);">Manual Técnico: Control de Inventario Full-Stack</strong> — Desarrollado por
+        <span style="color: var(--accent-cyan); font-weight: 700;">Ing. Juancito Peña Vizcaíno (@JuancitoDevV)</span>
+      </div>
+      <div>
+        SQL Server • Python 3 • pyodbc • Tkinter • ReportLab PDF • Bootstrap 5 • Prism.js
+      </div>
+    </div>
+  </footer>
+
+  <!-- Notificación flotante -->
+  <div id="toastNotification" class="toast-floating">
+    <i class="fa-solid fa-circle-check text-info"></i>
+    <span id="toastMessage">Acción completada</span>
+  </div>
+
+  <!-- Scripts: Bootstrap 5.3 & Prism.js -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+
+  <script>
+    // Mostrar notificación visual no intrusiva
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById('toastNotification');
+      const msgEl = document.getElementById('toastMessage');
+      msgEl.textContent = mensaje;
+      toast.style.display = 'flex';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 2800);
+    }
+
+    // Copiar bloque de código al portapapeles con fallback execCommand
+    function copiarCodigo(elementId, btnElement) {
+      const codeEl = document.getElementById(elementId);
+      if (!codeEl) return;
+      const texto = codeEl.innerText;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = texto;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        const originalHtml = btnElement.innerHTML;
+        btnElement.innerHTML = '<i class="fa-solid fa-check me-1"></i>¡Copiado!';
+        btnElement.classList.add('btn-success');
+        btnElement.classList.remove('btn-outline-light');
+        mostrarToast('Código copiado al portapapeles correctamente.');
+
+        setTimeout(() => {
+          btnElement.innerHTML = originalHtml;
+          btnElement.classList.remove('btn-success');
+          btnElement.classList.add('btn-outline-light');
+        }, 2000);
+      } catch (err) {
+        mostrarToast('No se pudo copiar automáticamente.');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // Descargar script individual (.sql o .py)
+    function descargarArchivo(elementId, nombreArchivo, mimeType) {
+      const codeEl = document.getElementById(elementId);
+      if (!codeEl) return;
+      const blob = new Blob([codeEl.innerText], { type: `${mimeType};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = nombreArchivo;
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+      URL.revokeObjectURL(url);
+      mostrarToast(`Descargando ${nombreArchivo}...`);
+    }
+
+    // Descargar guía unificada completa en un solo TXT
+    function descargarPaqueteCompletoTxt() {
+      const sqlText = document.getElementById('code-sql').innerText;
+      const consolaText = document.getElementById('code-consola').innerText;
+      const tkinterText = document.getElementById('code-tkinter').innerText;
+
+      const contenidoUnificado = [
+        '================================================================================',
+        'MANUAL TÉCNICO COMPLETO: CONTROL DE INVENTARIO (SQL SERVER + PYTHON + TKINTER)',
+        'AUTOR    : Ing. Juancito Peña Vizcaíno (@JuancitoDevV)',
+        'SERVIDOR : TU IP,1433 | BD: ControlInventarioDB | USER: JUANCITO | PASS: 123456',
+        '================================================================================\n',
+        '1. REQUISITOS E INSTALACIÓN:',
+        '- Instalar SQL Server + SSMS + Microsoft ODBC Driver 17 for SQL Server',
+        '- Instalar Python 3.10+ (Add to PATH)',
+        '- Ejecutar: pip install pyodbc reportlab\n',
+        '--------------------------------------------------------------------------------',
+        '2. SCRIPT SQL SERVER (ControlInventarioDB.sql)',
+        '--------------------------------------------------------------------------------\n',
+        sqlText,
+        '\n--------------------------------------------------------------------------------',
+        '3. APLICACIÓN PYTHON CONSOLA (app_consola.py)',
+        '--------------------------------------------------------------------------------\n',
+        consolaText,
+        '\n--------------------------------------------------------------------------------',
+        '4. APLICACIÓN PYTHON TKINTER GUI (app_tkinter.py)',
+        '--------------------------------------------------------------------------------\n',
+        tkinterText
+      ].join('\n');
+
+      const blob = new Blob([contenidoUnificado], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = 'Guia_Completa_Control_Inventario_SQL_Python.txt';
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+      URL.revokeObjectURL(url);
+      mostrarToast('Descargando Guia_Completa_Control_Inventario_SQL_Python.txt...');
+    }
+
+    // Alternar tema Dark / Light
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    themeToggleBtn.addEventListener('click', () => {
+      const htmlEl = document.documentElement;
+      const currentTheme = htmlEl.getAttribute('data-bs-theme');
+      if (currentTheme === 'dark') {
+        htmlEl.setAttribute('data-bs-theme', 'light');
+        themeIcon.className = 'fa-solid fa-moon me-1';
+        themeText.textContent = 'Modo Oscuro';
+      } else {
+        htmlEl.setAttribute('data-bs-theme', 'dark');
+        themeIcon.className = 'fa-solid fa-sun me-1';
+        themeText.textContent = 'Modo Claro';
+      }
+    });
+
+    // Filtro rápido de secciones desde la barra superior
+    const quickSearchInput = document.getElementById('quickSearchInput');
+    const sections = document.querySelectorAll('.searchable-section');
+
+    quickSearchInput.addEventListener('input', (e) => {
+      const query = e.target.value.trim().toLowerCase();
+      sections.forEach((sec) => {
+        const text = sec.innerText.toLowerCase();
+        if (!query || text.includes(query)) {
+          sec.classList.remove('section-hidden');
+        } else {
+          sec.classList.add('section-hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

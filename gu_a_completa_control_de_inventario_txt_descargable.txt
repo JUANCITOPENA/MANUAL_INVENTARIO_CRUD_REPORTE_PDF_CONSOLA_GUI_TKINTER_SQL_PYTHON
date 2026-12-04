@@ -1,0 +1,1687 @@
+================================================================================
+PROYECTO : SISTEMA COMPLETO DE CONTROL DE INVENTARIO (SQL SERVER + PYTHON + PDF)
+AUTOR    : Ing. Juancito Peña Vizcaíno
+SERVIDOR : 192.168.2.22,1433
+BASE DE DATOS : ControlInventarioDB
+USUARIO SQL   : JUANCITO
+CLAVE SQL     : 123456
+================================================================================
+
+--------------------------------------------------------------------------------
+1. ENLACES OFICIALES Y REQUISITOS DE INSTALACIÓN (PASO A PASO)
+--------------------------------------------------------------------------------
+Sigue estos pasos en estricto orden antes de ejecutar cualquier código:
+
+PASO 1.1: Descargar e instalar Microsoft SQL Server y SSMS (si aún no los tienes)
+
+- Enlace SQL Server: https://www.microsoft.com/es-es/sql-server/sql-server-downloads
+- Enlace SSMS (SQL Server Management Studio): https://learn.microsoft.com/en-us/sql/ssms/download-ssms-adds-on
+- Importante en SQL Server:
+  a) Habilita el protocolo TCP/IP en "SQL Server Configuration Manager" y verifica el puerto 1433.
+  b) En Propiedades del Servidor -> Seguridad, activa "Modo de autenticación de SQL Server y Windows".
+  c) Reinicia el servicio de SQL Server si realizaste cambios.
+
+PASO 1.2: Descargar e instalar el Driver ODBC para SQL Server (Obligatorio para Python)
+
+- Enlace oficial Microsoft: https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
+- Descarga e instala: "Microsoft ODBC Driver 17 for SQL Server" (x64).
+
+PASO 1.3: Descargar e instalar Python
+
+- Enlace oficial Python: https://www.python.org/downloads/
+- Durante la instalación marca la casilla: [X] Add python.exe to PATH.
+- Nota: La librería gráfica "tkinter" ya viene incluida dentro de Python en Windows.
+
+PASO 1.4: Instalar las librerías externas de Python (pyodbc y reportlab)
+
+- Abre PowerShell o CMD como usuario normal y ejecuta exactamente este comando:
+
+  pip install pyodbc reportlab
+
+- Para verificar que quedaron bien instaladas, ejecuta:
+
+  python -c "import pyodbc, reportlab, tkinter; print('TODO INSTALADO CORRECTAMENTE')"
+
+
+--------------------------------------------------------------------------------
+2. SCRIPT COMPLETO DE BASE DE DATOS EN SQL SERVER (GUARDAR COMO: ControlInventarioDB.sql)
+--------------------------------------------------------------------------------
+Instrucciones de uso:
+
+1. Abre SSMS (SQL Server Management Studio).
+2. Conéctate a 192.168.2.22,1433 usando tu cuenta administradora (sa o Autenticación de Windows).
+3. Haz clic en "Nueva consulta" (New Query).
+4. Copia todo el bloque desde "-- INICIO SCRIPT SQL" hasta "-- FIN SCRIPT SQL", pégalo y presiona F5.
+
+-- INICIO SCRIPT SQL ===========================================================
+
+-- Cambiamos el contexto a la base de datos maestra del sistema
+
+USE master;
+GO
+
+-- Si la base de datos ControlInventarioDB ya existe, cerramos conexiones y la eliminamos para crearla limpia
+IF DB_ID('ControlInventarioDB') IS NOT NULL
+BEGIN
+    ALTER DATABASE ControlInventarioDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE ControlInventarioDB;
+END;
+GO
+
+-- Creamos la base de datos nueva
+CREATE DATABASE ControlInventarioDB;
+GO
+
+-- Nos posicionamos dentro de nuestra base de datos recién creada
+USE ControlInventarioDB;
+GO
+
+-- ============================================================================
+-- 2.1 CREACIÓN DE LAS 4 TABLAS RELACIONADAS
+-- ============================================================================
+
+-- TABLA 1: Categorias (Almacena las familias o grupos de productos)
+CREATE TABLE dbo.Categorias (
+    CategoriaId     INT IDENTITY(1,1) NOT NULL,                                      -- Llave primaria autoincremental (1, 2, 3...)
+    Nombre          VARCHAR(80)       NOT NULL,                                      -- Nombre único de la categoría
+    Descripcion     VARCHAR(250)      NULL,                                          -- Descripción opcional de la categoría
+    Activa          BIT               NOT NULL CONSTRAINT DF_Categorias_Activa DEFAULT (1), -- 1 = Activa, 0 = Inactiva
+    FechaCreacion   DATETIME2(0)      NOT NULL CONSTRAINT DF_Categorias_Fecha DEFAULT (SYSDATETIME()), -- Fecha automática de registro
+    CONSTRAINT PK_Categorias PRIMARY KEY CLUSTERED (CategoriaId),                    -- Define CategoriaId como clave primaria
+    CONSTRAINT UQ_Categorias_Nombre UNIQUE (Nombre)                                  -- Evita nombres de categorías duplicados
+);
+GO
+
+-- TABLA 2: Almacenes (Almacena las bodegas o ubicaciones físicas del inventario)
+CREATE TABLE dbo.Almacenes (
+    AlmacenId       INT IDENTITY(1,1) NOT NULL,                                      -- Llave primaria autoincremental del almacén
+    Codigo          VARCHAR(20)       NOT NULL,                                      -- Código corto único (ej. ALM-01)
+    Nombre          VARCHAR(100)      NOT NULL,                                      -- Nombre del almacén
+    Ubicacion       VARCHAR(150)      NULL,                                          -- Dirección o nave física
+    Activo          BIT               NOT NULL CONSTRAINT DF_Almacenes_Activo DEFAULT (1), -- Estado activo por defecto
+    CONSTRAINT PK_Almacenes PRIMARY KEY CLUSTERED (AlmacenId),                       -- Clave primaria de Almacenes
+    CONSTRAINT UQ_Almacenes_Codigo UNIQUE (Codigo)                                   -- Evita códigos de almacén repetidos
+);
+GO
+
+-- TABLA 3: Productos (Catálogo de artículos, relacionado con Categorias y Almacenes)
+
+CREATE TABLE dbo.Productos (
+    ProductoId      INT IDENTITY(1,1) NOT NULL,                                      -- Llave primaria autoincremental del producto
+    SKU             VARCHAR(30)       NOT NULL,                                      -- Código único de inventario (ej. PRD-001)
+    Nombre          VARCHAR(120)      NOT NULL,                                      -- Nombre descriptivo del producto
+    CategoriaId     INT               NOT NULL,                                      -- Llave foránea hacia dbo.Categorias
+    AlmacenId       INT               NOT NULL,                                      -- Llave foránea hacia dbo.Almacenes
+    PrecioUnitario  DECIMAL(12,2)     NOT NULL,                                      -- Precio de venta unitario
+    StockActual     INT               NOT NULL CONSTRAINT DF_Productos_Stock DEFAULT (0), -- Cantidad disponible actualmente
+    StockMinimo     INT               NOT NULL CONSTRAINT DF_Productos_StockMin DEFAULT (5), -- Nivel mínimo para alerta de reposición
+    Activo          BIT               NOT NULL CONSTRAINT DF_Productos_Activo DEFAULT (1), -- 1 = Producto vigente
+    FechaRegistro   DATETIME2(0)      NOT NULL CONSTRAINT DF_Productos_Fecha DEFAULT (SYSDATETIME()), -- Fecha de alta
+    CONSTRAINT PK_Productos PRIMARY KEY CLUSTERED (ProductoId),                       -- Clave primaria de Productos
+    CONSTRAINT UQ_Productos_SKU UNIQUE (SKU),                                        -- Garantiza que no existan dos SKU iguales
+    CONSTRAINT FK_Productos_Categorias FOREIGN KEY (CategoriaId)                     -- Relación 1:N con Categorias
+        REFERENCES dbo.Categorias (CategoriaId),
+    CONSTRAINT FK_Productos_Almacenes FOREIGN KEY (AlmacenId)                        -- Relación 1:N con Almacenes
+        REFERENCES dbo.Almacenes (AlmacenId),
+    CONSTRAINT CK_Productos_Precio CHECK (PrecioUnitario >= 0),                      -- Impide precios negativos
+    CONSTRAINT CK_Productos_StockActual CHECK (StockActual >= 0),                    -- Impide existencias negativas
+    CONSTRAINT CK_Productos_StockMinimo CHECK (StockMinimo >= 0)                     -- Impide stock mínimo negativo
+);
+GO
+
+-- TABLA 4: MovimientosInventario (Historial de ENTRADAS y SALIDAS de productos)
+
+CREATE TABLE dbo.MovimientosInventario (
+    MovimientoId    INT IDENTITY(1,1) NOT NULL,                                      -- Llave primaria del movimiento
+    ProductoId      INT               NOT NULL,                                      -- Llave foránea hacia dbo.Productos
+    AlmacenId       INT               NOT NULL,                                      -- Llave foránea hacia dbo.Almacenes
+    TipoMovimiento  VARCHAR(10)       NOT NULL,                                      -- Solo permite 'ENTRADA' o 'SALIDA'
+    Cantidad        INT               NOT NULL,                                      -- Unidades que entran o salen (mayor a 0)
+    CostoUnitario   DECIMAL(12,2)     NOT NULL,                                      -- Costo unitario registrado en el movimiento
+    Referencia      VARCHAR(80)       NULL,                                          -- Número de factura, orden o despacho
+    Observacion     VARCHAR(250)      NULL,                                          -- Nota o comentario del movimiento
+    FechaMovimiento DATETIME2(0)      NOT NULL CONSTRAINT DF_Movimientos_Fecha DEFAULT (SYSDATETIME()), -- Fecha y hora exacta
+    CONSTRAINT PK_MovimientosInventario PRIMARY KEY CLUSTERED (MovimientoId),        -- Clave primaria de Movimientos
+    CONSTRAINT FK_Movimientos_Productos FOREIGN KEY (ProductoId)                     -- Relación con Productos
+        REFERENCES dbo.Productos (ProductoId),
+    CONSTRAINT FK_Movimientos_Almacenes FOREIGN KEY (AlmacenId)                      -- Relación con Almacenes
+        REFERENCES dbo.Almacenes (AlmacenId),
+    CONSTRAINT CK_Movimientos_Tipo CHECK (TipoMovimiento IN ('ENTRADA', 'SALIDA')),   -- Valida el tipo de operación
+    CONSTRAINT CK_Movimientos_Cantidad CHECK (Cantidad > 0),                         -- La cantidad debe ser al menos 1
+    CONSTRAINT CK_Movimientos_Costo CHECK (CostoUnitario >= 0)                       -- El costo no puede ser negativo
+);
+GO
+
+-- Creamos índices en las llaves foráneas y fecha para acelerar consultas y reportes
+
+CREATE INDEX IX_Productos_CategoriaId ON dbo.Productos (CategoriaId);
+CREATE INDEX IX_Productos_AlmacenId ON dbo.Productos (AlmacenId);
+CREATE INDEX IX_Movimientos_ProductoId ON dbo.MovimientosInventario (ProductoId);
+CREATE INDEX IX_Movimientos_Fecha ON dbo.MovimientosInventario (FechaMovimiento);
+GO
+
+-- ============================================================================
+-- 2.2 INSERCIÓN DE ALMACENES, 8 CATEGORÍAS Y 20 PRODUCTOS
+-- ============================================================================
+
+-- Insertamos 2 almacenes físicos
+
+INSERT INTO dbo.Almacenes (Codigo, Nombre, Ubicacion)
+VALUES
+    ('ALM-01', 'Almacén Principal',  'Nave Principal - Sector A'),
+    ('ALM-02', 'Almacén Secundario', 'Nave Secundaria - Sector B');
+GO
+
+-- Insertamos las 8 categorías solicitadas
+
+INSERT INTO dbo.Categorias (Nombre, Descripcion)
+VALUES
+    ('Electrónica',      'Equipos electrónicos, sensores y accesorios'),
+    ('Cómputo',          'Laptops, periféricos, almacenamiento y redes'),
+    ('Oficina',          'Papelería, organización y suministros de escritorio'),
+    ('Bebidas',          'Bebidas embotelladas, jugos y maltas'),
+    ('Alimentos Secos',  'Granos, pastas, conservas y productos de despensa'),
+    ('Limpieza',         'Desinfectantes, detergentes y suministros de aseo'),
+    ('Ferretería',       'Herramientas manuales, fijaciones y repuestos'),
+    ('Higiene Personal', 'Artículos de cuidado e higiene diaria');
+GO
+
+-- Insertamos los 20 productos solicitados vinculados a sus categorías y almacenes
+
+INSERT INTO dbo.Productos (SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo)
+VALUES
+    ('PRD-001', 'Teclado Mecánico Inalámbrico',     2, 1,  4200.00,  40,  8),
+    ('PRD-002', 'Mouse Óptico Ergonómico',            2, 1,  1450.00,  50, 10),
+    ('PRD-003', 'Monitor LED 24 Pulgadas FHD',        2, 1, 11800.00,  25,  5),
+    ('PRD-004', 'Cable USB-C a HDMI 2.0 (2m)',        1, 1,   850.00,  60, 12),
+    ('PRD-005', 'Adaptador Corriente 65W USB-C',      1, 1,  2100.00,  35,  7),
+    ('PRD-006', 'Multímetro Digital Automático',      1, 2,  2950.00,  20,  4),
+    ('PRD-007', 'Resma Papel Bond Carta (500 hojas)', 3, 1,   420.00,  90, 20),
+    ('PRD-008', 'Caja Bolígrafos Tinta Azul (12u)',   3, 1,   310.00,  75, 15),
+    ('PRD-009', 'Grapadora Metálica Estándar',        3, 2,   680.00,  30,  6),
+    ('PRD-010', 'Agua Purificada Botellón 5 Gal',     4, 1,   120.00, 120, 25),
+    ('PRD-011', 'Malta Artesanal Pack 6 Unidades',    4, 1,   540.00,  80, 15),
+    ('PRD-012', 'Jugo Natural Naranja 1L',            4, 2,   165.00,  65, 12),
+    ('PRD-013', 'Arroz Seleccionado Saco 10 lb',      5, 1,   690.00,  70, 15),
+    ('PRD-014', 'Aceite Vegetal Galón',              5, 1,   890.00,  45, 10),
+    ('PRD-015', 'Pasta Espagueti Paquete 400g',       5, 2,    85.00, 110, 20),
+    ('PRD-016', 'Cloro Desinfectante Galón',          6, 1,   210.00,  55, 10),
+    ('PRD-017', 'Detergente Líquido Ropa 2L',         6, 2,   460.00,  40,  8),
+    ('PRD-018', 'Juego Destornilladores Precisión',    7, 2,  1150.00,  30,  6),
+    ('PRD-019', 'Cinta Aislante Negra (Pack 3)',      7, 1,   240.00,  60, 12),
+    ('PRD-020', 'Jabón Líquido Manos Galón',          8, 1,   520.00,  50, 10);
+GO
+
+-- ============================================================================
+-- 2.3 PROCEDIMIENTO ALMACENADO PARA REGISTRAR ENTRADAS Y SALIDAS SEGURAS
+-- ============================================================================
+CREATE OR ALTER PROCEDURE dbo.sp_RegistrarMovimiento
+    @ProductoId     INT,            -- ID del producto afectado
+    @AlmacenId      INT,            -- ID del almacén donde ocurre el movimiento
+    @TipoMovimiento VARCHAR(10),    -- 'ENTRADA' o 'SALIDA'
+    @Cantidad       INT,            -- Cantidad de unidades
+    @CostoUnitario  DECIMAL(12,2),  -- Costo por unidad
+    @Referencia     VARCHAR(80) = NULL,  -- Documento de respaldo
+    @Observacion    VARCHAR(250) = NULL  -- Comentario adicional
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRY
+        -- Iniciamos transacción para garantizar que se inserte el movimiento Y se actualice el stock juntos
+        BEGIN TRANSACTION;
+
+        -- Validamos que el tipo sea correcto
+        IF @TipoMovimiento NOT IN ('ENTRADA', 'SALIDA')
+            THROW 50001, 'Tipo de movimiento inválido. Use ENTRADA o SALIDA.', 1;
+
+        -- Validamos cantidad positiva
+        IF @Cantidad <= 0
+            THROW 50002, 'La cantidad debe ser mayor que cero.', 1;
+
+        -- Bloqueamos la fila del producto para leer su stock actual de forma segura
+        DECLARE @StockActual INT;
+        SELECT @StockActual = StockActual
+        FROM dbo.Productos WITH (UPDLOCK, ROWLOCK)
+        WHERE ProductoId = @ProductoId;
+
+        -- Si el producto no existe, lanzamos error
+        IF @StockActual IS NULL
+            THROW 50003, 'El producto especificado no existe.', 1;
+
+        -- Si es salida, verificamos que alcance el inventario disponible
+        IF @TipoMovimiento = 'SALIDA' AND @StockActual < @Cantidad
+            THROW 50004, 'Stock insuficiente para completar la salida.', 1;
+
+        -- Insertamos el registro en el historial de movimientos
+        INSERT INTO dbo.MovimientosInventario (
+            ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+        )
+        VALUES (
+            @ProductoId, @AlmacenId, @TipoMovimiento, @Cantidad, @CostoUnitario, @Referencia, @Observacion
+        );
+
+        -- Sumamos o restamos el stock en la tabla Productos según el tipo de movimiento
+        UPDATE dbo.Productos
+        SET StockActual = CASE
+            WHEN @TipoMovimiento = 'ENTRADA' THEN StockActual + @Cantidad
+            WHEN @TipoMovimiento = 'SALIDA'  THEN StockActual - @Cantidad
+        END
+        WHERE ProductoId = @ProductoId;
+
+        -- Confirmamos todos los cambios en la base de datos
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        -- Si ocurre cualquier error, revertimos todo para no dejar datos inconsistentes
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ============================================================================
+-- 2.4 REGISTRO DE 5 ENTRADAS Y 10 SALIDAS DE INVENTARIO
+-- ============================================================================
+
+-- 5 ENTRADAS registradas
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 1,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 15, @CostoUnitario = 3500.00, @Referencia = 'ENT-001', @Observacion = 'Compra proveedor cómputo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 3,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 10, @CostoUnitario = 9800.00, @Referencia = 'ENT-002', @Observacion = 'Reposición monitores';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 7,  @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 30, @CostoUnitario =  340.00, @Referencia = 'ENT-003', @Observacion = 'Abastecimiento papelería';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 11, @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 24, @CostoUnitario =  420.00, @Referencia = 'ENT-004', @Observacion = 'Entrada lote bebidas';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 13, @AlmacenId = 1, @TipoMovimiento = 'ENTRADA', @Cantidad = 25, @CostoUnitario =  550.00, @Referencia = 'ENT-005', @Observacion = 'Compra alimentos secos';
+
+-- 10 SALIDAS registradas
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 1,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  5, @CostoUnitario = 3500.00, @Referencia = 'SAL-001', @Observacion = 'Salida área desarrollo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 2,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  8, @CostoUnitario = 1100.00, @Referencia = 'SAL-002', @Observacion = 'Entrega estaciones trabajo';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 4,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 12, @CostoUnitario =  600.00, @Referencia = 'SAL-003', @Observacion = 'Soporte técnico';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 7,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 20, @CostoUnitario =  340.00, @Referencia = 'SAL-004', @Observacion = 'Consumo oficina administrativa';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 8,  @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 10, @CostoUnitario =  220.00, @Referencia = 'SAL-005', @Observacion = 'Material de oficina';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 10, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 25, @CostoUnitario =   90.00, @Referencia = 'SAL-006', @Observacion = 'Consumo diario planta';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 11, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 15, @CostoUnitario =  420.00, @Referencia = 'SAL-007', @Observacion = 'Despacho evento interno';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 13, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad = 12, @CostoUnitario =  550.00, @Referencia = 'SAL-008', @Observacion = 'Salida comedor';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 16, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  9, @CostoUnitario =  150.00, @Referencia = 'SAL-009', @Observacion = 'Limpieza áreas comunes';
+EXEC dbo.sp_RegistrarMovimiento @ProductoId = 20, @AlmacenId = 1, @TipoMovimiento = 'SALIDA',  @Cantidad =  7, @CostoUnitario =  380.00, @Referencia = 'SAL-010', @Observacion = 'Reposición dispensadores';
+GO
+
+-- ============================================================================
+-- 2.5 EJEMPLOS DE CRUD EN SQL (SELECT, UPDATE, DELETE)
+-- ============================================================================
+
+-- SELECT (Leer productos con su categoría y almacén)
+SELECT p.ProductoId, p.SKU, p.Nombre AS Producto, c.Nombre AS Categoria, p.PrecioUnitario, p.StockActual
+FROM dbo.Productos p
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+ORDER BY p.ProductoId;
+
+-- UPDATE (Actualizar precio y stock mínimo de un producto)
+UPDATE dbo.Productos
+SET PrecioUnitario = 4450.00,
+    StockMinimo = 10
+WHERE SKU = 'PRD-001';
+
+-- DELETE (Creamos un registro temporal de prueba y luego lo borramos con DELETE)
+INSERT INTO dbo.MovimientosInventario (ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion)
+VALUES (1, 1, 'ENTRADA', 1, 3500.00, 'TEMP-DEL', 'Fila temporal para demostrar DELETE');
+
+DELETE FROM dbo.MovimientosInventario
+WHERE Referencia = 'TEMP-DEL';
+GO
+
+-- ============================================================================
+-- 2.6 VISTAS TIPO REPORTE (USADAS TAMBIÉN POR LOS REPORTES PDF DE PYTHON)
+-- ============================================================================
+
+-- VISTA 1: Reporte de Inventario Actual, Valoración y Alerta de Stock
+CREATE OR ALTER VIEW dbo.vw_ReporteInventarioActual
+AS
+SELECT
+    p.ProductoId,                                                                    -- ID del producto
+    p.SKU,                                                                           -- Código SKU
+    p.Nombre AS Producto,                                                            -- Nombre del producto
+    c.Nombre AS Categoria,                                                           -- Nombre de la categoría
+    a.Nombre AS Almacen,                                                             -- Nombre del almacén
+    p.StockActual,                                                                   -- Existencia actual
+    p.StockMinimo,                                                                   -- Existencia mínima permitida
+    p.PrecioUnitario,                                                                -- Precio unitario de venta
+    CAST(p.StockActual * p.PrecioUnitario AS DECIMAL(14,2)) AS ValorTotalVenta,      -- Valor monetario del stock
+    CASE                                                                             -- Semáforo de estado del stock
+        WHEN p.StockActual = 0 THEN 'SIN STOCK'
+        WHEN p.StockActual <= p.StockMinimo THEN 'BAJO STOCK'
+        ELSE 'NORMAL'
+    END AS EstadoStock
+FROM dbo.Productos p
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+INNER JOIN dbo.Almacenes a  ON p.AlmacenId = a.AlmacenId
+WHERE p.Activo = 1;
+GO
+
+-- VISTA 2: Reporte Kardex de Entradas y Salidas Detallado
+CREATE OR ALTER VIEW dbo.vw_ReporteMovimientosDetalle
+AS
+SELECT
+    m.MovimientoId,                                                                  -- ID del movimiento
+    m.FechaMovimiento,                                                               -- Fecha y hora
+    m.TipoMovimiento,                                                                -- ENTRADA o SALIDA
+    p.SKU,                                                                           -- Código del producto
+    p.Nombre AS Producto,                                                            -- Nombre del producto
+    c.Nombre AS Categoria,                                                           -- Categoría del producto
+    a.Nombre AS Almacen,                                                             -- Almacén del movimiento
+    m.Cantidad,                                                                      -- Cantidad movida
+    m.CostoUnitario,                                                                 -- Costo unitario
+    CAST(m.Cantidad * m.CostoUnitario AS DECIMAL(14,2)) AS MontoTotal,               -- Total monetario del movimiento
+    m.Referencia,                                                                    -- Documento de referencia
+    m.Observacion                                                                    -- Observación
+FROM dbo.MovimientosInventario m
+INNER JOIN dbo.Productos p  ON m.ProductoId = p.ProductoId
+INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+INNER JOIN dbo.Almacenes a  ON m.AlmacenId = a.AlmacenId;
+GO
+
+-- VISTA 3: Reporte Consolidado por Categoría
+CREATE OR ALTER VIEW dbo.vw_ReporteResumenPorCategoria
+AS
+SELECT
+    c.CategoriaId,                                                                   -- ID de categoría
+    c.Nombre AS Categoria,                                                           -- Nombre de categoría
+    COUNT(DISTINCT p.ProductoId) AS TotalProductos,                                  -- Cantidad de productos distintos
+    ISNULL(SUM(p.StockActual), 0) AS UnidadesEnStock,                                -- Suma de unidades actuales
+    ISNULL(SUM(CASE WHEN m.TipoMovimiento = 'ENTRADA' THEN m.Cantidad ELSE 0 END), 0) AS TotalEntradas, -- Total ingresado
+    ISNULL(SUM(CASE WHEN m.TipoMovimiento = 'SALIDA'  THEN m.Cantidad ELSE 0 END), 0) AS TotalSalidas,  -- Total despachado
+    CAST(ISNULL(SUM(p.StockActual * p.PrecioUnitario), 0) AS DECIMAL(14,2)) AS ValorInventario -- Valor total en inventario
+FROM dbo.Categorias c
+LEFT JOIN dbo.Productos p             ON c.CategoriaId = p.CategoriaId
+LEFT JOIN dbo.MovimientosInventario m ON p.ProductoId = m.ProductoId
+GROUP BY c.CategoriaId, c.Nombre;
+GO
+
+-- ============================================================================
+-- 2.7 CREACIÓN DEL USUARIO JUANCITO (CLAVE: 123456) Y PERMISOS SOBRE LA BD
+-- ============================================================================
+USE master;
+GO
+
+-- Si el inicio de sesión JUANCITO no existe en el servidor, lo creamos con clave 123456
+IF SUSER_ID('JUANCITO') IS NULL
+BEGIN
+    CREATE LOGIN [JUANCITO] WITH PASSWORD = N'123456', CHECK_POLICY = OFF, CHECK_EXPIRATION = OFF;
+END;
+GO
+
+USE ControlInventarioDB;
+GO
+
+-- Creamos el usuario dentro de ControlInventarioDB vinculado al login JUANCITO
+IF USER_ID('JUANCITO') IS NULL
+BEGIN
+    CREATE USER [JUANCITO] FOR LOGIN [JUANCITO];
+END;
+GO
+
+-- Le damos permisos de lectura, escritura y ejecución del procedimiento de movimientos
+ALTER ROLE db_datareader ADD MEMBER [JUANCITO];
+ALTER ROLE db_datawriter ADD MEMBER [JUANCITO];
+GRANT EXECUTE ON dbo.sp_RegistrarMovimiento TO [JUANCITO];
+GO
+
+-- FIN SCRIPT SQL ==============================================================
+
+
+--------------------------------------------------------------------------------
+3. APLICACIÓN 1: CRUD DE CONSOLA + 2 REPORTES PDF (GUARDAR COMO: app_consola.py)
+--------------------------------------------------------------------------------
+Instrucciones de uso:
+1. Crea un archivo llamado app_consola.py.
+2. Copia desde "# INICIO PYTHON CONSOLA" hasta "# FIN PYTHON CONSOLA".
+3. Ejecuta en tu terminal: python app_consola.py
+
+# INICIO PYTHON CONSOLA ========================================================
+
+"""
+================================================================================
+MÓDULO      : crud_consola.py
+AUTOR       : Ing. Juancito Peña Vizcaíno
+DESCRIPCIÓN : Consola de inventario con flujo claro:
+              - ENTRADA: captura completa, corrección inmediata de SKU duplicado
+                sin perder datos, y actualización de entradas por ID/SKU.
+              - SALIDA: selección de producto, vista previa de stock restante y
+                descuento seguro en SQL Server.
+              - 2 Reportes PDF con marca de tiempo (YYYYMMDD_HHMMSS).
+================================================================================
+"""
+
+import os
+from datetime import datetime
+import pyodbc
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph,
+    Spacer,
+    PageBreak,
+)
+
+DB_HOST = os.getenv("DB_HOST", "192.168.2.22")
+DB_PORT = os.getenv("DB_PORT", "1433")
+DB_NAME = os.getenv("DB_NAME", "ControlInventarioDB")
+DB_USER = os.getenv("DB_USER", "JUANCITO")
+DB_PASS = os.getenv("DB_PASS", "123456")
+DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
+
+
+def obtener_conexion() -> pyodbc.Connection:
+    conn_str = (
+        f"DRIVER={{{DB_DRIVER}}};"
+        f"SERVER={DB_HOST},{DB_PORT};"
+        f"DATABASE={DB_NAME};"
+        f"UID={DB_USER};"
+        f"PWD={DB_PASS};"
+        "TrustServerCertificate=yes;"
+    )
+    return pyodbc.connect(conn_str, timeout=10)
+
+
+def construir_nombre_pdf(prefijo: str) -> str:
+    return f"{prefijo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+
+def generar_reporte_inventario_pdf(
+    conn: pyodbc.Connection, salida_pdf: str | None = None
+) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf("Reporte_01_Inventario_Actual")
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT SKU, Producto, Categoria, Almacen, StockActual, StockMinimo,
+               PrecioUnitario, ValorTotalVenta, EstadoStock
+        FROM dbo.vw_ReporteInventarioActual
+        ORDER BY ProductoId
+    """)
+    filas = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "Titulo1", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sub_style = ParagraphStyle(
+        "Sub1", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 01 — INVENTARIO ACTUAL Y VALORACIÓN DE STOCK", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 12),
+    ]
+
+    data = [
+        ["SKU", "Producto", "Categoría", "Almacén", "Stock", "Mín.", "Precio", "Valor Venta", "Estado"]
+    ]
+    total_unidades = 0
+    total_valor = 0.0
+    for r in filas:
+        s_val = int(r.StockActual)
+        v_val = float(r.ValorTotalVenta)
+        total_unidades += s_val
+        total_valor += v_val
+        data.append([
+            r.SKU, r.Producto[:34], r.Categoria[:18], r.Almacen[:20],
+            f"{s_val:,}", f"{int(r.StockMinimo):,}", f"${float(r.PrecioUnitario):,.2f}",
+            f"${v_val:,.2f}", r.EstadoStock,
+        ])
+    data.append(["TOTAL", "", "", "", f"{total_unidades:,}", "", "", f"${total_valor:,.2f}", ""])
+
+    tabla = Table(
+        data,
+        repeatRows=1,
+        colWidths=[0.85 * inch, 2.50 * inch, 1.35 * inch, 1.50 * inch, 0.65 * inch, 0.55 * inch, 0.95 * inch, 1.10 * inch, 0.95 * inch],
+    )
+    tabla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E2E8F0")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (4, 1), (7, -1), "RIGHT"),
+        ("ALIGN", (8, 1), (8, -1), "CENTER"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(tabla)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def generar_reporte_movimientos_pdf(
+    conn: pyodbc.Connection, salida_pdf: str | None = None
+) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf(
+        "Reporte_02_Kardex_Movimientos_y_Categorias"
+    )
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT MovimientoId, FechaMovimiento, TipoMovimiento, SKU, Producto,
+               Categoria, Cantidad, CostoUnitario, MontoTotal, Referencia
+        FROM dbo.vw_ReporteMovimientosDetalle
+        ORDER BY MovimientoId
+    """)
+    movs = cur.fetchall()
+
+    cur.execute("""
+        SELECT Categoria, TotalProductos, UnidadesEnStock, TotalEntradas, TotalSalidas, ValorInventario
+        FROM dbo.vw_ReporteResumenPorCategoria
+        ORDER BY CategoriaId
+    """)
+    cats = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "Titulo2", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sec_style = ParagraphStyle(
+        "Sec2", parent=styles["Heading2"], fontSize=11, textColor=colors.HexColor("#0369A1")
+    )
+    sub_style = ParagraphStyle(
+        "Sub2", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 02 — KARDEX DE MOVIMIENTOS Y RESUMEN POR CATEGORÍA", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 10),
+        Paragraph("A) Detalle Cronológico de Entradas y Salidas", sec_style),
+        Spacer(1, 6),
+    ]
+
+    mov_data = [
+        ["ID", "Fecha", "Tipo", "SKU", "Producto", "Categoría", "Cant.", "Costo Unit.", "Monto Total", "Ref."]
+    ]
+    total_monto = 0.0
+    for m in movs:
+        monto = float(m.MontoTotal)
+        total_monto += monto
+        fecha_str = (
+            m.FechaMovimiento.strftime("%Y-%m-%d %H:%M")
+            if hasattr(m.FechaMovimiento, "strftime")
+            else str(m.FechaMovimiento)[:16]
+        )
+        mov_data.append([
+            str(m.MovimientoId), fecha_str, m.TipoMovimiento, m.SKU,
+            m.Producto[:28], m.Categoria[:16], str(m.Cantidad),
+            f"${float(m.CostoUnitario):,.2f}", f"${monto:,.2f}", m.Referencia or "-",
+        ])
+    mov_data.append(["TOTAL", "", "", "", "", "", "", "", f"${total_monto:,.2f}", ""])
+
+    t_mov = Table(
+        mov_data,
+        repeatRows=1,
+        colWidths=[0.40 * inch, 1.25 * inch, 0.80 * inch, 0.75 * inch, 2.05 * inch, 1.20 * inch, 0.55 * inch, 0.90 * inch, 0.95 * inch, 0.80 * inch],
+    )
+    t_mov.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0369A1")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E0F2FE")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (6, 1), (8, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(t_mov)
+    elementos.append(PageBreak())
+
+    elementos.append(Paragraph("B) Resumen Consolidado por Categoría", sec_style))
+    elementos.append(Spacer(1, 6))
+    cat_data = [
+        ["Categoría", "Productos", "Unidades Stock", "Total Entradas", "Total Salidas", "Valor Inventario"]
+    ]
+    for c in cats:
+        cat_data.append([
+            c.Categoria, str(c.TotalProductos), f"{int(c.UnidadesEnStock):,}",
+            f"{int(c.TotalEntradas):,}", f"{int(c.TotalSalidas):,}", f"${float(c.ValorInventario):,.2f}",
+        ])
+
+    t_cat = Table(
+        cat_data,
+        repeatRows=1,
+        colWidths=[2.3 * inch, 1.1 * inch, 1.3 * inch, 1.3 * inch, 1.3 * inch, 1.5 * inch],
+    )
+    t_cat.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(t_cat)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def listar_productos(conn: pyodbc.Connection) -> None:
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT p.ProductoId, p.SKU, p.Nombre, c.Nombre AS Categoria, p.PrecioUnitario, p.StockActual
+        FROM dbo.Productos p
+        INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+        ORDER BY p.ProductoId
+    """)
+    print("\n--- PRODUCTOS ACTUALES ---")
+    for r in cur.fetchall():
+        print(
+            f"ID:{r.ProductoId:<3} | {r.SKU:<8} | {r.Nombre:<32} | "
+            f"{r.Categoria:<16} | ${r.PrecioUnitario:>8.2f} | Stock:{r.StockActual}"
+        )
+
+
+def registrar_entrada(conn: pyodbc.Connection) -> None:
+    """Captura todos los datos para ENTRADA; si el SKU ya existe al crear, corrige solo el SKU."""
+    cur = conn.cursor()
+    print("\n[ENTRADA] Llena todos los datos:")
+
+    while True:
+        sku = input("SKU (ej. PRD-021): ").strip().upper()
+        if sku:
+            break
+        print("El SKU no puede estar vacío.")
+
+    nombre = input("Nombre del producto: ").strip()
+    categoria_id = int(input("CategoriaId (1 al 8): ").strip())
+    almacen_id = int(input("AlmacenId (1 o 2) [Enter = 1]: ").strip() or "1")
+    precio = float(input("Precio unitario: ").strip())
+    cantidad = int(input("Cantidad de ENTRADA: ").strip())
+    stock_min = int(input("Stock mínimo [Enter = 5]: ").strip() or "5")
+    referencia = input("Referencia [opcional]: ").strip() or None
+
+    if cantidad <= 0:
+        raise ValueError("La cantidad debe ser mayor que 0.")
+
+    cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+    row = cur.fetchone()
+
+    if row:
+        prod_id = int(row.ProductoId)
+        cur.execute("""
+            UPDATE dbo.Productos
+            SET Nombre = ?, CategoriaId = ?, AlmacenId = ?, PrecioUnitario = ?,
+                StockMinimo = ?, StockActual = StockActual + ?
+            WHERE ProductoId = ?
+        """, (nombre, categoria_id, almacen_id, precio, stock_min, cantidad, prod_id))
+    else:
+        while True:
+            try:
+                cur.execute("""
+                    INSERT INTO dbo.Productos (
+                        SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (sku, nombre, categoria_id, almacen_id, precio, cantidad, stock_min))
+                cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                prod_id = int(cur.fetchone().ProductoId)
+                break
+            except pyodbc.IntegrityError as exc:
+                conn.rollback()
+                if "UQ_Productos_SKU" in str(exc) or "2627" in str(exc):
+                    print(f"\n[AVISO] El SKU '{sku}' ya existe. Tus demás datos siguen intactos.")
+                    sku = input("Escribe un SKU nuevo para este mismo producto: ").strip().upper()
+                else:
+                    raise
+
+    cur.execute("""
+        INSERT INTO dbo.MovimientosInventario (
+            ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+        )
+        VALUES (?, ?, 'ENTRADA', ?, ?, ?, ?)
+    """, (prod_id, almacen_id, cantidad, precio, referencia, "Entrada desde consola"))
+    conn.commit()
+    print(f"Entrada de {cantidad} unidades registrada para '{sku}'.")
+
+
+def actualizar_entrada(conn: pyodbc.Connection) -> None:
+    """Busca una ENTRADA por ID de movimiento o SKU y actualiza cantidad/costo/referencia."""
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT TOP 15 m.MovimientoId, p.SKU, p.Nombre, m.Cantidad, m.CostoUnitario, m.Referencia
+        FROM dbo.MovimientosInventario m
+        INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+        WHERE m.TipoMovimiento = 'ENTRADA'
+        ORDER BY m.MovimientoId DESC
+    """)
+    print("\n--- ÚLTIMAS ENTRADAS ---")
+    for r in cur.fetchall():
+        print(
+            f"ID:{r.MovimientoId:<4} | SKU:{r.SKU:<8} | {r.Nombre[:26]:<26} | "
+            f"Cant:{r.Cantidad:<4} | Costo:${float(r.CostoUnitario):>8.2f} | Ref:{r.Referencia or '-'}"
+        )
+
+    codigo = input("\nIngresa el ID de entrada o SKU: ").strip().upper()
+    if codigo.isdigit():
+        cur.execute("""
+            SELECT m.MovimientoId, m.ProductoId, m.Cantidad, m.CostoUnitario, m.Referencia, p.SKU, p.Nombre
+            FROM dbo.MovimientosInventario m
+            INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+            WHERE m.MovimientoId = ? AND m.TipoMovimiento = 'ENTRADA'
+        """, (int(codigo),))
+    else:
+        cur.execute("""
+            SELECT TOP 1 m.MovimientoId, m.ProductoId, m.Cantidad, m.CostoUnitario, m.Referencia, p.SKU, p.Nombre
+            FROM dbo.MovimientosInventario m
+            INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+            WHERE p.SKU = ? AND m.TipoMovimiento = 'ENTRADA'
+            ORDER BY m.MovimientoId DESC
+        """, (codigo,))
+
+    mov = cur.fetchone()
+    if not mov:
+        print("No se encontró esa entrada.")
+        return
+
+    mov_id = int(mov.MovimientoId)
+    prod_id = int(mov.ProductoId)
+    cant_ant = int(mov.Cantidad)
+    print(f"Editando Entrada #{mov_id} [{mov.SKU} - {mov.Nombre}] | Cantidad actual: {cant_ant}")
+
+    nueva_cant = int(input(f"Nueva cantidad [{cant_ant}]: ").strip() or str(cant_ant))
+    nuevo_costo = float(input(f"Nuevo costo [{float(mov.CostoUnitario):.2f}]: ").strip() or str(mov.CostoUnitario))
+    nueva_ref = input(f"Nueva referencia [{mov.Referencia or ''}]: ").strip() or mov.Referencia
+
+    if nueva_cant <= 0:
+        raise ValueError("La cantidad debe ser mayor que 0.")
+
+    diff = nueva_cant - cant_ant
+    cur.execute("""
+        UPDATE dbo.MovimientosInventario
+        SET Cantidad = ?, CostoUnitario = ?, Referencia = ?
+        WHERE MovimientoId = ?
+    """, (nueva_cant, nuevo_costo, nueva_ref, mov_id))
+    cur.execute("""
+        UPDATE dbo.Productos
+        SET StockActual = StockActual + ?
+        WHERE ProductoId = ?
+    """, (diff, prod_id))
+    conn.commit()
+    print(f"Entrada #{mov_id} actualizada (ajuste de stock: {diff:+d}).")
+
+
+def registrar_salida(conn: pyodbc.Connection) -> None:
+    """Elige el producto y registra cuántas unidades salen."""
+    listar_productos(conn)
+    clave = input("\nElige el ID o SKU del producto a sacar: ").strip().upper()
+    cur = conn.cursor()
+
+    if clave.isdigit():
+        cur.execute(
+            "SELECT ProductoId, SKU, Nombre, AlmacenId, PrecioUnitario, StockActual FROM dbo.Productos WHERE ProductoId = ?",
+            (int(clave),),
+        )
+    else:
+        cur.execute(
+            "SELECT ProductoId, SKU, Nombre, AlmacenId, PrecioUnitario, StockActual FROM dbo.Productos WHERE SKU = ?",
+            (clave,),
+        )
+
+    prod = cur.fetchone()
+    if not prod:
+        print("Producto no encontrado.")
+        return
+
+    stock_disp = int(prod.StockActual)
+    print(f"Producto: [{prod.SKU}] {prod.Nombre} | Stock disponible: {stock_disp}")
+    cantidad = int(input("Cantidad a sacar: ").strip())
+    referencia = input("Referencia [opcional]: ").strip() or None
+
+    if cantidad <= 0 or cantidad > stock_disp:
+        raise ValueError(f"Cantidad inválida. Stock disponible: {stock_disp}.")
+
+    cur.execute(
+        "EXEC dbo.sp_RegistrarMovimiento ?, ?, 'SALIDA', ?, ?, ?, ?",
+        (int(prod.ProductoId), int(prod.AlmacenId), cantidad, float(prod.PrecioUnitario), referencia, "Salida desde consola"),
+    )
+    conn.commit()
+    print(f"Salida registrada: -{cantidad} unidades de [{prod.SKU}]. Stock restante: {stock_disp - cantidad}.")
+
+
+def eliminar_producto(conn: pyodbc.Connection) -> None:
+    listar_productos(conn)
+    prod_id = int(input("ID del producto a eliminar: ").strip())
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM dbo.Productos WHERE ProductoId = ?", (prod_id,))
+        conn.commit()
+        print(f"Filas eliminadas: {cur.rowcount}")
+    except pyodbc.IntegrityError:
+        conn.rollback()
+        print("No se puede eliminar: el producto tiene movimientos registrados.")
+
+
+def menu_principal() -> None:
+    try:
+        conn = obtener_conexion()
+    except Exception as exc:
+        print(f"Error conectando a {DB_HOST}:{DB_PORT} -> {exc}")
+        return
+
+    with conn:
+        while True:
+            print("\n==============================================")
+            print("  SISTEMA DE INVENTARIO (CONSOLA + PDF)")
+            print("==============================================")
+            print("1. Listar productos")
+            print("2. Registrar ENTRADA (llenar todo)")
+            print("3. Actualizar ENTRADA (por ID o SKU)")
+            print("4. Registrar SALIDA (elegir producto y sacar)")
+            print("5. Eliminar producto")
+            print("6. Generar Reporte PDF 01 (Inventario Actual)")
+            print("7. Generar Reporte PDF 02 (Kardex y Categorías)")
+            print("8. Generar AMBOS Reportes PDF")
+            print("0. Salir")
+            op = input("Seleccione una opción: ").strip()
+
+            try:
+                if op == "1":
+                    listar_productos(conn)
+                elif op == "2":
+                    registrar_entrada(conn)
+                elif op == "3":
+                    actualizar_entrada(conn)
+                elif op == "4":
+                    registrar_salida(conn)
+                elif op == "5":
+                    eliminar_producto(conn)
+                elif op == "6":
+                    print("PDF 1 generado en:\n", generar_reporte_inventario_pdf(conn))
+                elif op == "7":
+                    print("PDF 2 generado en:\n", generar_reporte_movimientos_pdf(conn))
+                elif op == "8":
+                    print("PDF 1 generado en:\n", generar_reporte_inventario_pdf(conn))
+                    print("PDF 2 generado en:\n", generar_reporte_movimientos_pdf(conn))
+                elif op == "0":
+                    break
+                else:
+                    print("Opción inválida.")
+            except Exception as exc:
+                conn.rollback()
+                print(f"Ocurrió un error: {exc}")
+
+
+if __name__ == "__main__":
+    menu_principal()
+
+
+
+
+
+--------------------------------------------------------------------------------
+4. APLICACIÓN 2: INTERFAZ GRÁFICA TKINTER CON ESTILO + 2 PDF (GUARDAR COMO: app_tkinter.py)
+--------------------------------------------------------------------------------
+Instrucciones de uso:
+1. Crea un archivo llamado app_tkinter.py.
+2. Copia desde "# INICIO PYTHON TKINTER" hasta "# FIN PYTHON TKINTER".
+3. Ejecuta en tu terminal: python app_tkinter.py
+
+# INICIO PYTHON TKINTER ========================================================
+
+"""
+================================================================================
+MÓDULO      : crud_tkinter.py
+AUTOR       : Ing. Juancito Peña Vizcaíno
+DESCRIPCIÓN : Interfaz gráfica Tkinter/ttk con UI/UX separada por pestañas
+              (ENTRADA y SALIDA), vista previa de stock en salida, corrección
+              de SKU sin perder datos, actualización de entrada y 2 PDFs
+              versionados por fecha y hora.
+================================================================================
+"""
+
+import os
+from datetime import datetime
+import tkinter as tk
+from tkinter import ttk, messagebox
+import pyodbc
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph,
+    Spacer,
+    PageBreak,
+)
+
+DB_HOST = os.getenv("DB_HOST", "192.168.2.22")
+DB_PORT = os.getenv("DB_PORT", "1433")
+DB_NAME = os.getenv("DB_NAME", "ControlInventarioDB")
+DB_USER = os.getenv("DB_USER", "JUANCITO")
+DB_PASS = os.getenv("DB_PASS", "123456")
+DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
+
+
+def obtener_conexion() -> pyodbc.Connection:
+    conn_str = (
+        f"DRIVER={{{DB_DRIVER}}};"
+        f"SERVER={DB_HOST},{DB_PORT};"
+        f"DATABASE={DB_NAME};"
+        f"UID={DB_USER};"
+        f"PWD={DB_PASS};"
+        "TrustServerCertificate=yes;"
+    )
+    return pyodbc.connect(conn_str, timeout=10)
+
+
+def construir_nombre_pdf(prefijo: str) -> str:
+    return f"{prefijo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+
+def exportar_pdf_inventario(salida_pdf: str | None = None) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf("Reporte_01_Inventario_Actual")
+    with obtener_conexion() as conn:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT SKU, Producto, Categoria, Almacen, StockActual, StockMinimo,
+                   PrecioUnitario, ValorTotalVenta, EstadoStock
+            FROM dbo.vw_ReporteInventarioActual
+            ORDER BY ProductoId
+        """)
+        filas = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "T1", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sub_style = ParagraphStyle(
+        "S1", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 01 — INVENTARIO ACTUAL Y VALORACIÓN", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 10),
+    ]
+
+    data = [
+        ["SKU", "Producto", "Categoría", "Almacén", "Stock", "Mín.", "Precio", "Valor Venta", "Estado"]
+    ]
+    total_stock = 0
+    total_valor = 0.0
+    for r in filas:
+        s_val = int(r.StockActual)
+        v_val = float(r.ValorTotalVenta)
+        total_stock += s_val
+        total_valor += v_val
+        data.append([
+            r.SKU, r.Producto[:34], r.Categoria[:18], r.Almacen[:20],
+            f"{s_val:,}", f"{int(r.StockMinimo):,}", f"${float(r.PrecioUnitario):,.2f}",
+            f"${v_val:,.2f}", r.EstadoStock,
+        ])
+    data.append(["TOTAL", "", "", "", f"{total_stock:,}", "", "", f"${total_valor:,.2f}", ""])
+
+    tabla = Table(
+        data,
+        repeatRows=1,
+        colWidths=[0.85 * inch, 2.50 * inch, 1.35 * inch, 1.50 * inch, 0.65 * inch, 0.55 * inch, 0.95 * inch, 1.10 * inch, 0.95 * inch],
+    )
+    tabla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E2E8F0")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (4, 1), (7, -1), "RIGHT"),
+        ("ALIGN", (8, 1), (8, -1), "CENTER"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(tabla)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+def exportar_pdf_movimientos_categorias(salida_pdf: str | None = None) -> str:
+    archivo_destino = salida_pdf or construir_nombre_pdf(
+        "Reporte_02_Kardex_Movimientos_y_Categorias"
+    )
+    with obtener_conexion() as conn:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT MovimientoId, FechaMovimiento, TipoMovimiento, SKU, Producto,
+                   Categoria, Cantidad, CostoUnitario, MontoTotal, Referencia
+            FROM dbo.vw_ReporteMovimientosDetalle
+            ORDER BY MovimientoId
+        """)
+        movs = cur.fetchall()
+
+        cur.execute("""
+            SELECT Categoria, TotalProductos, UnidadesEnStock, TotalEntradas, TotalSalidas, ValorInventario
+            FROM dbo.vw_ReporteResumenPorCategoria
+            ORDER BY CategoriaId
+        """)
+        cats = cur.fetchall()
+
+    doc = SimpleDocTemplate(
+        archivo_destino,
+        pagesize=landscape(letter),
+        leftMargin=0.5 * inch,
+        rightMargin=0.5 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
+    )
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle(
+        "T2", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#0F172A")
+    )
+    sec_style = ParagraphStyle(
+        "Sec2", parent=styles["Heading2"], fontSize=11, textColor=colors.HexColor("#0369A1")
+    )
+    sub_style = ParagraphStyle(
+        "S2", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#475569")
+    )
+
+    elementos = [
+        Paragraph("REPORTE 02 — KARDEX DE MOVIMIENTOS Y RESUMEN POR CATEGORÍA", titulo_style),
+        Paragraph(
+            f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Archivo: {archivo_destino}",
+            sub_style,
+        ),
+        Spacer(1, 8),
+        Paragraph("A) Movimientos de Entrada y Salida", sec_style),
+        Spacer(1, 4),
+    ]
+
+    mov_data = [
+        ["ID", "Fecha", "Tipo", "SKU", "Producto", "Categoría", "Cant.", "Costo", "Monto", "Ref."]
+    ]
+    total_monto = 0.0
+    for m in movs:
+        monto = float(m.MontoTotal)
+        total_monto += monto
+        f_str = (
+            m.FechaMovimiento.strftime("%Y-%m-%d %H:%M")
+            if hasattr(m.FechaMovimiento, "strftime")
+            else str(m.FechaMovimiento)[:16]
+        )
+        mov_data.append([
+            str(m.MovimientoId), f_str, m.TipoMovimiento, m.SKU,
+            m.Producto[:28], m.Categoria[:16], str(m.Cantidad),
+            f"${float(m.CostoUnitario):,.2f}", f"${monto:,.2f}", m.Referencia or "-",
+        ])
+    mov_data.append(["TOTAL", "", "", "", "", "", "", "", f"${total_monto:,.2f}", ""])
+
+    t_mov = Table(
+        mov_data,
+        repeatRows=1,
+        colWidths=[0.40 * inch, 1.25 * inch, 0.80 * inch, 0.75 * inch, 2.05 * inch, 1.20 * inch, 0.55 * inch, 0.90 * inch, 0.95 * inch, 0.80 * inch],
+    )
+    t_mov.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0369A1")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E0F2FE")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (6, 1), (8, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(t_mov)
+    elementos.append(PageBreak())
+
+    elementos.append(Paragraph("B) Resumen por Categoría", sec_style))
+    elementos.append(Spacer(1, 4))
+    cat_data = [
+        ["Categoría", "Productos", "Unidades Stock", "Total Entradas", "Total Salidas", "Valor Inventario"]
+    ]
+    for c in cats:
+        cat_data.append([
+            c.Categoria, str(c.TotalProductos), f"{int(c.UnidadesEnStock):,}",
+            f"{int(c.TotalEntradas):,}", f"{int(c.TotalSalidas):,}", f"${float(c.ValorInventario):,.2f}",
+        ])
+
+    t_cat = Table(
+        cat_data,
+        repeatRows=1,
+        colWidths=[2.3 * inch, 1.1 * inch, 1.3 * inch, 1.3 * inch, 1.3 * inch, 1.5 * inch],
+    )
+    t_cat.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elementos.append(t_cat)
+    doc.build(elementos)
+    return os.path.abspath(archivo_destino)
+
+
+class AppInventarioGUI(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title(f"Control de Inventario — {DB_HOST}:{DB_PORT} ({DB_NAME})")
+        self.geometry("1220x700")
+        self.minsize(1020, 620)
+
+        self.bg_main = "#090B10"
+        self.bg_card = "#111622"
+        self.bg_input = "#182032"
+        self.fg_text = "#F1F5F9"
+        self.fg_muted = "#94A3B8"
+        self.accent = "#00E5FF"
+        self.success = "#10B981"
+        self.danger = "#EF4444"
+        self.gold = "#F59E0B"
+
+        self.configure(bg=self.bg_main)
+        self.selected_id: int | None = None
+        self.cat_map: dict[str, int] = {}
+        self.alm_map: dict[str, int] = {}
+        self.prod_info: dict[str, dict] = {}
+
+        self._config_styles()
+        self._build_ui()
+        self._load_catalogs()
+        self._load_products()
+
+    def _config_styles(self) -> None:
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Main.TFrame", background=self.bg_main)
+        style.configure("Card.TFrame", background=self.bg_card)
+        style.configure("TNotebook", background=self.bg_card, borderwidth=0)
+        style.configure("TNotebook.Tab", background=self.bg_input, foreground=self.fg_muted, padding=(14, 7), font=("Segoe UI", 10, "bold"))
+        style.map("TNotebook.Tab", background=[("selected", self.bg_card)], foreground=[("selected", self.accent)])
+        style.configure("Title.TLabel", background=self.bg_main, foreground=self.fg_text, font=("Segoe UI", 17, "bold"))
+        style.configure("Sub.TLabel", background=self.bg_main, foreground=self.fg_muted, font=("Segoe UI", 9))
+        style.configure("Lbl.TLabel", background=self.bg_card, foreground=self.fg_text, font=("Segoe UI", 10, "bold"))
+        style.configure("Info.TLabel", background=self.bg_card, foreground=self.accent, font=("Segoe UI", 10, "bold"))
+        style.configure("TEntry", fieldbackground=self.bg_input, foreground=self.fg_text, insertcolor=self.accent, padding=5)
+        style.configure("TCombobox", fieldbackground=self.bg_input, background=self.bg_input, foreground=self.fg_text, padding=4)
+        style.configure("Cyan.TButton", background=self.accent, foreground="#05080F", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Green.TButton", background=self.success, foreground="#05080F", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Red.TButton", background=self.danger, foreground="#FFFFFF", font=("Segoe UI", 10, "bold"), padding=(10, 6))
+        style.configure("Gold.TButton", background=self.gold, foreground="#05080F", font=("Segoe UI", 9, "bold"), padding=(10, 6))
+        style.configure("Gray.TButton", background=self.bg_input, foreground=self.fg_text, font=("Segoe UI", 9), padding=(10, 6))
+        style.configure("Treeview", background=self.bg_card, foreground=self.fg_text, fieldbackground=self.bg_card, rowheight=27, font=("Segoe UI", 9))
+        style.configure("Treeview.Heading", background=self.bg_input, foreground=self.accent, font=("Segoe UI", 9, "bold"))
+        style.map("Treeview", background=[("selected", "#1E3A5F")])
+
+    def _build_ui(self) -> None:
+        top = ttk.Frame(self, style="Main.TFrame", padding=(18, 12, 18, 6))
+        top.pack(fill="x")
+
+        left_t = ttk.Frame(top, style="Main.TFrame")
+        left_t.pack(side="left")
+        ttk.Label(left_t, text="CONTROL DE INVENTARIO — ENTRADA & SALIDA", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(left_t, text=f"Servidor: {DB_HOST}:{DB_PORT} | BD: {DB_NAME} | Usuario: {DB_USER}", style="Sub.TLabel").pack(anchor="w")
+
+        right_t = ttk.Frame(top, style="Main.TFrame")
+        right_t.pack(side="right")
+        ttk.Button(right_t, text="PDF 1: Inventario Actual", style="Gold.TButton", command=self._on_pdf_1).pack(side="left", padx=4)
+        ttk.Button(right_t, text="PDF 2: Kardex & Categorías", style="Gold.TButton", command=self._on_pdf_2).pack(side="left", padx=4)
+
+        main = ttk.Frame(self, style="Main.TFrame", padding=(18, 6, 18, 16))
+        main.pack(fill="both", expand=True)
+
+        # Panel izquierdo con 2 pestañas claras: ENTRADA y SALIDA
+        notebook = ttk.Notebook(main, width=360)
+        notebook.pack(side="left", fill="y", padx=(0, 12))
+
+        tab_entrada = ttk.Frame(notebook, style="Card.TFrame", padding=14)
+        tab_salida = ttk.Frame(notebook, style="Card.TFrame", padding=14)
+        notebook.add(tab_entrada, text="  ENTRADA  ")
+        notebook.add(tab_salida, text="  SALIDA  ")
+
+        # --- Pestaña ENTRADA (todos los campos) ---
+        self.ent_fields: dict[str, ttk.Entry | ttk.Combobox] = {}
+        for lbl, key in [
+            ("SKU / Código", "sku"),
+            ("Nombre del Producto", "nombre"),
+            ("Precio Unitario", "precio"),
+            ("Cantidad de Entrada", "cantidad"),
+            ("Stock Mínimo", "stock_min"),
+            ("Referencia [opcional]", "referencia"),
+        ]:
+            ttk.Label(tab_entrada, text=lbl, style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+            e = ttk.Entry(tab_entrada, width=30)
+            e.pack(fill="x", pady=(0, 4))
+            self.ent_fields[key] = e
+
+        ttk.Label(tab_entrada, text="Categoría", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        cb_c = ttk.Combobox(tab_entrada, state="readonly", width=28)
+        cb_c.pack(fill="x", pady=(0, 4))
+        self.ent_fields["categoria"] = cb_c
+
+        ttk.Label(tab_entrada, text="Almacén", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        cb_a = ttk.Combobox(tab_entrada, state="readonly", width=28)
+        cb_a.pack(fill="x", pady=(0, 8))
+        self.ent_fields["almacen"] = cb_a
+
+        b_ent = ttk.Frame(tab_entrada, style="Card.TFrame")
+        b_ent.pack(fill="x", pady=(4, 0))
+        ttk.Button(b_ent, text="Guardar Entrada", style="Cyan.TButton", command=self._guardar_entrada).grid(row=0, column=0, padx=(0, 4), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Act. Entrada (SKU/ID)", style="Green.TButton", command=self._actualizar_entrada).grid(row=0, column=1, padx=(4, 0), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Eliminar Prod.", style="Red.TButton", command=self._delete).grid(row=1, column=0, padx=(0, 4), pady=3, sticky="ew")
+        ttk.Button(b_ent, text="Limpiar", style="Gray.TButton", command=self._clear).grid(row=1, column=1, padx=(4, 0), pady=3, sticky="ew")
+        b_ent.columnconfigure(0, weight=1)
+        b_ent.columnconfigure(1, weight=1)
+
+        # --- Pestaña SALIDA (elegir producto y cuánto sacar) ---
+        ttk.Label(tab_salida, text="1. Elige el Producto a Sacar", style="Lbl.TLabel").pack(anchor="w", pady=(4, 2))
+        self.cb_salida_prod = ttk.Combobox(tab_salida, state="readonly", width=30)
+        self.cb_salida_prod.pack(fill="x", pady=(0, 8))
+        self.cb_salida_prod.bind("<<ComboboxSelected>>", lambda _e: self._actualizar_preview_salida())
+
+        self.lbl_stock_disp = ttk.Label(tab_salida, text="Stock disponible: -", style="Info.TLabel")
+        self.lbl_stock_disp.pack(anchor="w", pady=(2, 4))
+
+        ttk.Label(tab_salida, text="2. ¿Cuánto vas a sacar? (Cantidad)", style="Lbl.TLabel").pack(anchor="w", pady=(4, 2))
+        self.ent_salida_cant = ttk.Entry(tab_salida, width=30)
+        self.ent_salida_cant.pack(fill="x", pady=(0, 6))
+        self.ent_salida_cant.bind("<KeyRelease>", lambda _e: self._actualizar_preview_salida())
+
+        self.lbl_stock_rest = ttk.Label(tab_salida, text="Stock resultante: -", style="Lbl.TLabel")
+        self.lbl_stock_rest.pack(anchor="w", pady=(2, 8))
+
+        ttk.Label(tab_salida, text="Referencia [opcional]", style="Lbl.TLabel").pack(anchor="w", pady=(2, 1))
+        self.ent_salida_ref = ttk.Entry(tab_salida, width=30)
+        self.ent_salida_ref.pack(fill="x", pady=(0, 12))
+
+        ttk.Button(tab_salida, text="Confirmar Salida", style="Red.TButton", command=self._guardar_salida).pack(fill="x", pady=4)
+
+        # Panel derecho: Buscador y tabla de productos
+        right = ttk.Frame(main, style="Card.TFrame", padding=14)
+        right.pack(side="right", fill="both", expand=True)
+
+        bar = ttk.Frame(right, style="Card.TFrame")
+        bar.pack(fill="x", pady=(0, 8))
+        ttk.Label(bar, text="Buscar:", style="Lbl.TLabel").pack(side="left", padx=(0, 6))
+        self.q_var = tk.StringVar()
+        self.q_var.trace_add("write", lambda *_: self._load_products())
+        ttk.Entry(bar, textvariable=self.q_var, width=30).pack(side="left")
+        ttk.Button(bar, text="Refrescar", style="Gray.TButton", command=self._load_products).pack(side="right")
+
+        cols = ("id", "sku", "nombre", "categoria", "almacen", "precio", "stock", "min")
+        self.tree = ttk.Treeview(right, columns=cols, show="headings")
+        cfg = {
+            "id": ("ID", 45, "center"),
+            "sku": ("SKU", 80, "center"),
+            "nombre": ("Producto", 230, "w"),
+            "categoria": ("Categoría", 130, "w"),
+            "almacen": ("Almacén", 130, "w"),
+            "precio": ("Precio", 90, "e"),
+            "stock": ("Stock", 65, "e"),
+            "min": ("Mín.", 55, "e"),
+        }
+        for c, (t, w, a) in cfg.items():
+            self.tree.heading(c, text=t)
+            self.tree.column(c, width=w, anchor=a)
+
+        sb = ttk.Scrollbar(right, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    def _load_catalogs(self) -> None:
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT CategoriaId, Nombre FROM dbo.Categorias WHERE Activa = 1 ORDER BY Nombre")
+                cats = cur.fetchall()
+                self.cat_map = {r.Nombre: r.CategoriaId for r in cats}
+                self.ent_fields["categoria"]["values"] = list(self.cat_map.keys())
+                if cats:
+                    self.ent_fields["categoria"].current(0)
+
+                cur.execute("SELECT AlmacenId, Nombre FROM dbo.Almacenes WHERE Activo = 1 ORDER BY Nombre")
+                alms = cur.fetchall()
+                self.alm_map = {r.Nombre: r.AlmacenId for r in alms}
+                self.ent_fields["almacen"]["values"] = list(self.alm_map.keys())
+                if alms:
+                    self.ent_fields["almacen"].current(0)
+        except Exception as exc:
+            messagebox.showerror("Error de conexión", str(exc))
+
+    def _load_products(self) -> None:
+        pat = f"%{self.q_var.get().strip()}%"
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("""
+                    SELECT p.ProductoId, p.SKU, p.Nombre, c.Nombre AS Categoria,
+                           a.Nombre AS Almacen, p.PrecioUnitario, p.StockActual, p.StockMinimo
+                    FROM dbo.Productos p
+                    INNER JOIN dbo.Categorias c ON p.CategoriaId = c.CategoriaId
+                    INNER JOIN dbo.Almacenes a  ON p.AlmacenId = a.AlmacenId
+                    WHERE p.SKU LIKE ? OR p.Nombre LIKE ? OR c.Nombre LIKE ?
+                    ORDER BY p.ProductoId
+                """, (pat, pat, pat))
+                rows = cur.fetchall()
+
+                cur.execute("SELECT ProductoId, SKU, Nombre, StockActual FROM dbo.Productos WHERE Activo = 1 ORDER BY SKU")
+                todos = cur.fetchall()
+
+            self.prod_info = {}
+            opciones_salida = []
+            for r in todos:
+                etiqueta = f"[{r.SKU}] {r.Nombre}"
+                opciones_salida.append(etiqueta)
+                self.prod_info[etiqueta] = {"id": int(r.ProductoId), "stock": int(r.StockActual)}
+
+            self.cb_salida_prod["values"] = opciones_salida
+            if opciones_salida and not self.cb_salida_prod.get():
+                self.cb_salida_prod.current(0)
+            self._actualizar_preview_salida()
+
+            for item in self.tree.get_children():
+                self.tree.delete(item)
+            for r in rows:
+                self.tree.insert(
+                    "",
+                    "end",
+                    values=(
+                        r.ProductoId, r.SKU, r.Nombre, r.Categoria, r.Almacen,
+                        f"{float(r.PrecioUnitario):,.2f}", r.StockActual, r.StockMinimo,
+                    ),
+                )
+        except Exception as exc:
+            messagebox.showerror("Error al cargar", str(exc))
+
+    def _actualizar_preview_salida(self) -> None:
+        etiqueta = self.cb_salida_prod.get()
+        info = self.prod_info.get(etiqueta)
+        if not info:
+            self.lbl_stock_disp.config(text="Stock disponible: -")
+            self.lbl_stock_rest.config(text="Stock resultante: -")
+            return
+        disp = info["stock"]
+        self.lbl_stock_disp.config(text=f"Stock disponible: {disp}")
+        try:
+            cant = int(self.ent_salida_cant.get().strip())
+            self.lbl_stock_rest.config(text=f"Stock resultante: {disp - cant}")
+        except ValueError:
+            self.lbl_stock_rest.config(text=f"Stock resultante: {disp}")
+
+    def _on_select(self, _evt: object) -> None:
+        sel = self.tree.selection()
+        if not sel:
+            return
+        v = self.tree.item(sel[0], "values")
+        self.selected_id = int(v[0])
+
+        self.ent_fields["sku"].delete(0, "end")
+        self.ent_fields["sku"].insert(0, v[1])
+        self.ent_fields["nombre"].delete(0, "end")
+        self.ent_fields["nombre"].insert(0, v[2])
+        self.ent_fields["categoria"].set(v[3])
+        self.ent_fields["almacen"].set(v[4])
+        self.ent_fields["precio"].delete(0, "end")
+        self.ent_fields["precio"].insert(0, str(v[5]).replace(",", ""))
+        self.ent_fields["cantidad"].delete(0, "end")
+        self.ent_fields["cantidad"].insert(0, "1")
+        self.ent_fields["stock_min"].delete(0, "end")
+        self.ent_fields["stock_min"].insert(0, str(v[7]))
+
+        etiqueta = f"[{v[1]}] {v[2]}"
+        if etiqueta in self.prod_info:
+            self.cb_salida_prod.set(etiqueta)
+            self._actualizar_preview_salida()
+
+    def _clear(self) -> None:
+        self.selected_id = None
+        for w in self.ent_fields.values():
+            if isinstance(w, ttk.Entry):
+                w.delete(0, "end")
+            elif isinstance(w, ttk.Combobox) and w["values"]:
+                w.current(0)
+        self.ent_salida_cant.delete(0, "end")
+        self.ent_salida_ref.delete(0, "end")
+        self.tree.selection_remove(self.tree.selection())
+        self._actualizar_preview_salida()
+
+    def _guardar_entrada(self) -> None:
+        try:
+            sku = self.ent_fields["sku"].get().strip().upper()
+            nombre = self.ent_fields["nombre"].get().strip()
+            cat_id = self.cat_map[self.ent_fields["categoria"].get().strip()]
+            alm_id = self.alm_map[self.ent_fields["almacen"].get().strip()]
+            precio = float(self.ent_fields["precio"].get().strip())
+            cantidad = int(self.ent_fields["cantidad"].get().strip())
+            smin = int(self.ent_fields["stock_min"].get().strip() or "5")
+            ref = self.ent_fields["referencia"].get().strip() or None
+
+            if not sku or not nombre or precio < 0 or cantidad <= 0 or smin < 0:
+                messagebox.showwarning("Validación", "Completa todos los campos y asegúrate que la cantidad sea mayor que 0.")
+                return
+
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                row = cur.fetchone()
+                if row:
+                    prod_id = int(row.ProductoId)
+                    cur.execute("""
+                        UPDATE dbo.Productos
+                        SET Nombre = ?, CategoriaId = ?, AlmacenId = ?, PrecioUnitario = ?,
+                            StockMinimo = ?, StockActual = StockActual + ?
+                        WHERE ProductoId = ?
+                    """, (nombre, cat_id, alm_id, precio, smin, cantidad, prod_id))
+                else:
+                    cur.execute("""
+                        INSERT INTO dbo.Productos (
+                            SKU, Nombre, CategoriaId, AlmacenId, PrecioUnitario, StockActual, StockMinimo
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, (sku, nombre, cat_id, alm_id, precio, cantidad, smin))
+                    cur.execute("SELECT ProductoId FROM dbo.Productos WHERE SKU = ?", (sku,))
+                    prod_id = int(cur.fetchone().ProductoId)
+
+                cur.execute("""
+                    INSERT INTO dbo.MovimientosInventario (
+                        ProductoId, AlmacenId, TipoMovimiento, Cantidad, CostoUnitario, Referencia, Observacion
+                    )
+                    VALUES (?, ?, 'ENTRADA', ?, ?, ?, ?)
+                """, (prod_id, alm_id, cantidad, precio, ref, "Entrada desde Tkinter"))
+                conn.commit()
+
+            messagebox.showinfo("Entrada Guardada", f"Entrada de {cantidad} unidades registrada para '{sku}'.")
+            self._clear()
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "Precio, cantidad y stock mínimo deben ser numéricos.")
+        except pyodbc.IntegrityError as exc:
+            if "UQ_Productos_SKU" in str(exc) or "2627" in str(exc):
+                entry_sku = self.ent_fields["sku"]
+                messagebox.showwarning(
+                    "SKU duplicado",
+                    "Ese SKU ya existe. Tus demás datos siguen llenos: cambia solo el SKU y pulsa Guardar Entrada.",
+                )
+                entry_sku.focus_set()
+                entry_sku.select_range(0, "end")
+            else:
+                messagebox.showerror("Error de integridad", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _actualizar_entrada(self) -> None:
+        codigo = self.ent_fields["sku"].get().strip().upper()
+        if not codigo:
+            messagebox.showwarning("Código requerido", "Escribe o selecciona el SKU o ID de la entrada a actualizar.")
+            return
+        try:
+            nueva_cant = int(self.ent_fields["cantidad"].get().strip())
+            nuevo_costo = float(self.ent_fields["precio"].get().strip())
+            nueva_ref = self.ent_fields["referencia"].get().strip() or None
+            if nueva_cant <= 0 or nuevo_costo < 0:
+                messagebox.showwarning("Validación", "Cantidad debe ser > 0 y costo >= 0.")
+                return
+
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                if codigo.isdigit():
+                    cur.execute("""
+                        SELECT MovimientoId, ProductoId, Cantidad
+                        FROM dbo.MovimientosInventario
+                        WHERE MovimientoId = ? AND TipoMovimiento = 'ENTRADA'
+                    """, (int(codigo),))
+                else:
+                    cur.execute("""
+                        SELECT TOP 1 m.MovimientoId, m.ProductoId, m.Cantidad
+                        FROM dbo.MovimientosInventario m
+                        INNER JOIN dbo.Productos p ON m.ProductoId = p.ProductoId
+                        WHERE p.SKU = ? AND m.TipoMovimiento = 'ENTRADA'
+                        ORDER BY m.MovimientoId DESC
+                    """, (codigo,))
+
+                mov = cur.fetchone()
+                if not mov:
+                    messagebox.showwarning("No encontrado", f"No hay entrada para '{codigo}'.")
+                    return
+
+                mov_id = int(mov.MovimientoId)
+                prod_id = int(mov.ProductoId)
+                diff = nueva_cant - int(mov.Cantidad)
+
+                cur.execute("""
+                    UPDATE dbo.MovimientosInventario
+                    SET Cantidad = ?, CostoUnitario = ?, Referencia = ?
+                    WHERE MovimientoId = ?
+                """, (nueva_cant, nuevo_costo, nueva_ref, mov_id))
+                cur.execute("""
+                    UPDATE dbo.Productos
+                    SET StockActual = StockActual + ?
+                    WHERE ProductoId = ?
+                """, (diff, prod_id))
+                conn.commit()
+
+            messagebox.showinfo("Entrada Actualizada", f"Entrada #{mov_id} actualizada (ajuste de stock: {diff:+d}).")
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "Cantidad y costo deben ser numéricos.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _guardar_salida(self) -> None:
+        etiqueta = self.cb_salida_prod.get()
+        info = self.prod_info.get(etiqueta)
+        if not info:
+            messagebox.showwarning("Selección", "Elige un producto para sacar.")
+            return
+        try:
+            cantidad = int(self.ent_salida_cant.get().strip())
+            if cantidad <= 0:
+                messagebox.showwarning("Validación", "Indica una cantidad mayor que 0 para sacar.")
+                return
+            if cantidad > info["stock"]:
+                messagebox.showwarning("Stock insuficiente", f"Disponible: {info['stock']} | Solicitado: {cantidad}")
+                return
+
+            ref = self.ent_salida_ref.get().strip() or None
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT AlmacenId, PrecioUnitario FROM dbo.Productos WHERE ProductoId = ?", (info["id"],))
+                p = cur.fetchone()
+                cur.execute(
+                    "EXEC dbo.sp_RegistrarMovimiento ?, ?, 'SALIDA', ?, ?, ?, ?",
+                    (info["id"], int(p.AlmacenId), cantidad, float(p.PrecioUnitario), ref, "Salida desde Tkinter"),
+                )
+                conn.commit()
+
+            messagebox.showinfo("Salida Confirmada", f"Se sacaron {cantidad} unidades de {etiqueta}.")
+            self.ent_salida_cant.delete(0, "end")
+            self.ent_salida_ref.delete(0, "end")
+            self._load_products()
+        except ValueError:
+            messagebox.showwarning("Validación", "La cantidad a sacar debe ser un número entero.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _delete(self) -> None:
+        if self.selected_id is None:
+            messagebox.showwarning("Aviso", "Selecciona un producto en la tabla.")
+            return
+        if not messagebox.askyesno("Confirmar", "¿Eliminar producto seleccionado?"):
+            return
+        try:
+            with obtener_conexion() as conn:
+                cur = conn.cursor()
+                cur.execute("DELETE FROM dbo.Productos WHERE ProductoId = ?", (self.selected_id,))
+                conn.commit()
+            messagebox.showinfo("Listo", "Producto eliminado.")
+            self._clear()
+            self._load_products()
+        except pyodbc.IntegrityError:
+            messagebox.showerror("Error", "El producto tiene movimientos registrados y no puede borrarse.")
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _on_pdf_1(self) -> None:
+        try:
+            messagebox.showinfo("PDF Generado", f"Reporte 01 guardado en:\n{exportar_pdf_inventario()}")
+        except Exception as exc:
+            messagebox.showerror("Error PDF 1", str(exc))
+
+    def _on_pdf_2(self) -> None:
+        try:
+            messagebox.showinfo("PDF Generado", f"Reporte 02 guardado en:\n{exportar_pdf_movimientos_categorias()}")
+        except Exception as exc:
+            messagebox.showerror("Error PDF 2", str(exc))
+
+
+if __name__ == "__main__":
+    AppInventarioGUI().mainloop()
+
+
+# FIN PYTHON TKINTER ===========================================================
+```
+
+Ya tienes el documento completo listo en el panel derecho para descargarlo directamente como `.txt` (`Guia_Completa_Inventario_SQL_Python.txt`), con todas las secciones numeradas, enlaces, comandos, el script SQL con el usuario `JUANCITO` (`123456`) en `192.168.2.22,1433`, y ambas aplicaciones en Python comentadas línea por línea con los dos reportes PDF.
